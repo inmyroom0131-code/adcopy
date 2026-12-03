@@ -1377,26 +1377,29 @@
       document.getElementById("previewCharRule").textContent = charRuleText;
       document.getElementById("previewSpecNote").textContent = `구좌 영역: ${spec.section || "일반"} · 클릭 시 전체 화면 상세 보기`;
 
+      const platformKey = normalizePlatformKey(platform);
       const sampleBox = document.getElementById("previewSampleImageBox");
       const matchedPage = findMatchedPdfPage(platform, bannerName);
       if (matchedPage && (matchedPage.cropImage || matchedPage.fullImage)) {
-        const imgSrc = matchedPage.cropImage || matchedPage.fullImage;
+        // 알라딘은 해당 배너의 세부 가이드 페이지 전체(fullImage)를, YES24 등은 상단 크롭 시안(cropImage)을 사용
+        const useFullPage = platformKey === "알라딘" || !matchedPage.cropImage;
+        const imgSrc = useFullPage ? matchedPage.fullImage : matchedPage.cropImage;
         sampleBox.innerHTML = `
           <div class="rounded-xl bg-white p-3 border border-slate-600 shadow-inner flex flex-col items-center">
             <img
               src="${imgSrc}"
               alt="${escapeHtml(bannerName)} 샘플 배너"
-              class="max-h-[340px] w-auto max-w-full object-contain rounded-lg"
+              class="${useFullPage ? "max-h-[460px]" : "max-h-[340px]"} w-auto max-w-full object-contain rounded-lg"
             />
             <span class="mt-2 text-[11px] font-semibold text-slate-500">
-              📄 업로드된 ${escapeHtml(normalizePlatformKey(platform))} 가이드 PDF (p.${matchedPage.pageNum}) 추출 시안
+              📄 업로드된 ${escapeHtml(platformKey)} 가이드 PDF (p.${matchedPage.pageNum}) ${useFullPage ? "세부 가이드 전체 페이지" : "추출 시안"}
             </span>
           </div>
         `;
       } else {
         sampleBox.innerHTML = `
           <div class="rounded-xl bg-slate-800/70 border border-dashed border-slate-600 px-4 py-6 text-center text-xs sm:text-sm text-slate-300">
-            아직 <strong>${escapeHtml(normalizePlatformKey(platform))}</strong> 가이드 PDF가 업로드되지 않았습니다.
+            아직 <strong>${escapeHtml(platformKey)}</strong> 가이드 PDF가 업로드되지 않았습니다.
             <span class="block text-xs text-slate-400 mt-1">(관리자 페이지 <code>?page=admin</code>에서 PDF 업로드 시 배너 샘플 시안이 자동 표시됩니다)</span>
           </div>
         `;
@@ -1442,7 +1445,7 @@
         platform,
         bannerName,
         pageIdx: initialIdx,
-        viewMode: "crop"
+        viewMode: platform === "알라딘" ? "full" : "crop"
       };
 
       const modal = document.getElementById("pdfPageViewerModal");
@@ -1624,6 +1627,41 @@
     // =========================================================================
     // [8] 관리자 PDF 업로드 및 배너 샘플 이미지 자동 크롭
     // =========================================================================
+    function isAladinPackageOrPricePage(pageText, pageNum) {
+      const txt = String(pageText || "");
+      const compact = txt.replace(/\s+/g, "").toLowerCase();
+
+      // 알라딘 앞부분 패키지 상품 / 종합 가격표 / 광고 단가표 제외
+      if (
+        /패키지\s*안내|패키지\s*상품|종합\s*패키지|광고\s*패키지|가격표|단가표|광고\s*단가|집행\s*단가|구좌\s*단가|상품별\s*단가|목차|contents|index|전체\s*가이드|종합\s*가이드|광고\s*상품\s*소개|상품\s*리스트|구좌\s*현황|한눈에\s*보기/.test(
+          txt
+        )
+      ) {
+        return true;
+      }
+
+      // 금액(원/만원/VAT) 표기가 여러 줄 반복되는 가격표 페이지 제외
+      const priceMatches = (txt.match(/\d{1,3}(,\d{3})+\s*원|\d+\s*만원|VAT/gi) || []).length;
+      if (priceMatches >= 3) {
+        return true;
+      }
+
+      // 앞쪽 1~3페이지이면서 픽셀 사이즈/세부 제작 가이드 키워드가 없는 경우 제외
+      const hasDimension = /\d{2,4}\s*[xX×*]\s*\d{2,4}/.test(txt);
+      const hasDetailGuide = /제작\s*가이드|소재\s*규격|카피\s*가이드|글자\s*수|메인\s*카피|메인\s*copy|배너\s*사이즈/.test(txt);
+      if (pageNum <= 3 && !hasDimension && !hasDetailGuide) {
+        return true;
+      }
+
+      // 여러 배너명이 한 표에 나열된 종합 요약/가격표 페이지 제외
+      const sectionHits = (compact.match(/빌보드|띠배너|윙배너|스페셜배너|편집장의선택|이주의책|베스트셀러|새로나온책|북레터/g) || []).length;
+      if (sectionHits >= 5) {
+        return true;
+      }
+
+      return false;
+    }
+
     async function detectGuideCutoffRatio(page) {
       try {
         const viewport = page.getViewport({ scale: 1.0 });
@@ -1764,17 +1802,17 @@
           const textContent = await page.getTextContent();
           const pageText = textContent.items.map((it) => it.str).join(" ");
 
-          // 앞쪽의 종합 배너 가이드 / 목차 / 전체 요약 페이지는 건너뜀
-          if (isOverviewSummaryPage(pageText, p)) {
+          // 앞쪽의 종합 배너 가이드 / 패키지 / 전체 가격표 페이지는 건너뜀
+          const shouldSkip =
+            key === "알라딘" ? isAladinPackageOrPricePage(pageText, p) : isOverviewSummaryPage(pageText, p);
+          if (shouldSkip) {
             skippedOverviewCount++;
             continue;
           }
 
-          // 하단 '가이드' 텍스트 시작 위치를 감지해 그 위쪽까지만 상단 샘플 이미지로 크롭
-          const guideCutoffRatio = await detectGuideCutoffRatio(page);
-
-          // 글자와 배너 시안이 깨지지 않도록 고해상도(scale: 2.0)로 렌더링
-          const viewport = page.getViewport({ scale: 2.0 });
+          // 알라딘은 세부 배너 페이지 전체를 고해상도(2.2x PNG)로 추출, YES24 등은 상단 샘플 시안 크롭 추출
+          const renderScale = key === "알라딘" ? 2.2 : 2.0;
+          const viewport = page.getViewport({ scale: renderScale });
           const canvas = document.createElement("canvas");
           canvas.width = viewport.width;
           canvas.height = viewport.height;
@@ -1783,8 +1821,12 @@
           ctx.imageSmoothingQuality = "high";
           await page.render({ canvasContext: ctx, viewport }).promise;
 
-          const fullImage = canvas.toDataURL("image/jpeg", 0.9);
-          const cropImage = extractBannerSampleCrop(canvas, guideCutoffRatio);
+          const fullImage = key === "알라딘" ? canvas.toDataURL("image/png") : canvas.toDataURL("image/jpeg", 0.9);
+          let cropImage = null;
+          if (key !== "알라딘") {
+            const guideCutoffRatio = await detectGuideCutoffRatio(page);
+            cropImage = extractBannerSampleCrop(canvas, guideCutoffRatio);
+          }
 
           detailPages.push({
             pageNum: p,
@@ -1798,7 +1840,7 @@
         state.pdfPages[key] = detailPages;
         savePdfPagesToStorage();
 
-        statusText.textContent = `[${key}] 분석 완료! 종합 가이드 ${skippedOverviewCount}p 제외 후 세부 제작 가이드 ${detailPages.length}p 반영됨`;
+        statusText.textContent = `[${key}] 분석 완료! 패키지·종합 가이드 ${skippedOverviewCount}p 제외 후 세부 제작 가이드 ${detailPages.length}p 반영됨`;
         percentText.textContent = "100%";
         progressBar.style.width = "100%";
 
@@ -1812,14 +1854,14 @@
           .map(
             (pg) => `
             <div class="px-3.5 py-2.5 flex items-center justify-between gap-2">
-              <span class="font-bold text-slate-800">p.${pg.pageNum} 세부 제작 가이드 샘플 추출 완료</span>
+              <span class="font-bold text-slate-800">p.${pg.pageNum} ${key === "알라딘" ? "세부 가이드 전체 페이지(고해상도) 추출 완료" : "세부 제작 가이드 샘플 추출 완료"}</span>
               <span class="text-slate-500 truncate max-w-md">${escapeHtml(pg.text.slice(0, 75) || "배너 시안 페이지")}</span>
             </div>
           `
           )
           .join("");
 
-        showToast(`✅ ${key} 세부 제작 가이드 ${detailPages.length}p 추출 완료 (종합 페이지 ${skippedOverviewCount}p 제외)`);
+        showToast(`✅ ${key} 세부 제작 가이드 ${detailPages.length}p 추출 완료 (패키지·종합 페이지 ${skippedOverviewCount}p 제외)`);
       } catch (err) {
         console.error("PDF parse error:", err);
         showToast(`⚠️ PDF 분석 오류: ${err.message}`, true);
