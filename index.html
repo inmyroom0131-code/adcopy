@@ -1273,6 +1273,33 @@
     // =========================================================================
     // [6] 배너 호버 프리뷰 및 확대 모달 (알라딘/YES24/교보문고 유연 매칭 + 대형 시안 프리뷰)
     // =========================================================================
+    function isOverviewSummaryPage(pageText, pageNum) {
+      const txt = String(pageText || "");
+      const compact = txt.replace(/\s+/g, "").toLowerCase();
+
+      // 표지, 목차, 전체 구좌 종합 요약/단가/한눈에 보기 페이지는 제외
+      if (
+        /목차|contents|index|전체\s*가이드|종합\s*가이드|광고\s*상품\s*소개|단가표|상품\s*리스트|구좌\s*현황|한눈에\s*보기|광고\s*집행\s*안내/.test(txt)
+      ) {
+        return true;
+      }
+
+      // 1~2페이지이면서 구체적인 픽셀 사이즈(예: 1200x400)나 제작 가이드 키워드가 없는 앞표지/종합표 제외
+      const hasDimension = /\d{2,4}\s*[xX×*]\s*\d{2,4}/.test(txt);
+      const hasDetailGuide = /제작\s*가이드|소재\s*규격|카피\s*가이드|글자\s*수|메인\s*카피|메인\s*copy|배너\s*사이즈/.test(txt);
+      if (pageNum <= 2 && !hasDimension && !hasDetailGuide) {
+        return true;
+      }
+
+      // 한 페이지에 서로 다른 배너 유형이 4개 이상 나열된 종합 요약 테이블 페이지 제외
+      const sectionHits = (compact.match(/빌보드|띠배너|윙배너|멀티배너|사이드배너|오늘의책|편집장의선택|베스트셀러/g) || []).length;
+      if (sectionHits >= 5) {
+        return true;
+      }
+
+      return false;
+    }
+
     function normalizeBannerKeywords(bannerName) {
       return String(bannerName || "")
         .replace(/\[.*?\]/g, " ")
@@ -1288,7 +1315,7 @@
 
     function findMatchedPdfPage(platform, bannerName) {
       const key = normalizePlatformKey(platform);
-      const pages = state.pdfPages[key] || [];
+      const pages = (state.pdfPages[key] || []).filter((p) => !p.isOverview);
       if (pages.length === 0) return null;
 
       const rawCompact = String(bannerName || "").replace(/\s+/g, "").toLowerCase();
@@ -1309,6 +1336,10 @@
           if (compactText.includes(kw)) {
             score += kw.length * 3;
           }
+        }
+        // 세부 제작 가이드 페이지 가산점
+        if (/제작\s*가이드|소재\s*가이드|샘플|예시|\d{2,4}\s*[xX×*]\s*\d{2,4}/.test(pageText)) {
+          score += 4;
         }
         if (page.cropImage) {
           score += 2;
@@ -1598,50 +1629,79 @@
         const w = sourceCanvas.width;
         const h = sourceCanvas.height;
         const ctx = sourceCanvas.getContext("2d");
-        // 상단 헤더(12%)와 하단 풋터(8%)를 제외한 영역에서 색상이 풍부한 배너 시안 블록 탐색
-        const startY = Math.floor(h * 0.14);
-        const endY = Math.floor(h * 0.88);
-        const startX = Math.floor(w * 0.06);
-        const endX = Math.floor(w * 0.94);
 
-        const imgData = ctx.getImageData(startX, startY, endX - startX, endY - startY);
-        const data = imgData.data;
+        // 세부 배너 제작 가이드 페이지 구조:
+        // 최상단 타이틀바(약 11%) 아래 ~ 하단 텍스트 가이드 표(약 58% 이후) 이전의
+        // 상단 샘플 시안 영역(11% ~ 58%)만 집중적으로 탐색하여 하단 텍스트 가이드를 배제
+        const startY = Math.floor(h * 0.11);
+        const endY = Math.floor(h * 0.58);
+        const startX = Math.floor(w * 0.05);
+        const endX = Math.floor(w * 0.95);
+
         const bw = endX - startX;
         const bh = endY - startY;
+        const imgData = ctx.getImageData(startX, startY, bw, bh);
+        const data = imgData.data;
 
+        // 행(row)별 시각 요소(비백색 픽셀) 밀도를 계산해 하단 텍스트 표와 분리
         let minX = bw, minY = bh, maxX = 0, maxY = 0, hits = 0;
-        for (let y = 0; y < bh; y += 3) {
-          for (let x = 0; x < bw; x += 3) {
+        for (let y = 0; y < bh; y += 2) {
+          let rowHits = 0;
+          let rowMinX = bw;
+          let rowMaxX = 0;
+          for (let x = 0; x < bw; x += 2) {
             const idx = (y * bw + x) * 4;
             const r = data[idx], g = data[idx + 1], b = data[idx + 2];
-            const isNonWhite = r < 244 || g < 244 || b < 244;
+            const isNonWhite = r < 245 || g < 245 || b < 245;
             if (isNonWhite) {
-              hits++;
-              if (x < minX) minX = x;
-              if (x > maxX) maxX = x;
-              if (y < minY) minY = y;
-              if (y > maxY) maxY = y;
+              rowHits++;
+              if (x < rowMinX) rowMinX = x;
+              if (x > rowMaxX) rowMaxX = x;
             }
+          }
+          // 의미 있는 배너 시안/캡처가 존재하는 행만 경계에 포함
+          if (rowHits >= 8) {
+            hits += rowHits;
+            if (rowMinX < minX) minX = rowMinX;
+            if (rowMaxX > maxX) maxX = rowMaxX;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
           }
         }
 
-        if (hits < 80 || maxX - minX < 80 || maxY - minY < 50) {
-          return sourceCanvas.toDataURL("image/jpeg", 0.82);
+        // 상단 영역에서 시안 경계를 충분히 찾지 못한 경우 상단 11%~56% 전체 영역을 고해상도로 크롭
+        if (hits < 120 || maxX - minX < 100 || maxY - minY < 60) {
+          const fallbackY = Math.floor(h * 0.11);
+          const fallbackH = Math.floor(h * 0.45);
+          const fbCanvas = document.createElement("canvas");
+          fbCanvas.width = w;
+          fbCanvas.height = fallbackH;
+          const fbCtx = fbCanvas.getContext("2d");
+          fbCtx.imageSmoothingEnabled = true;
+          fbCtx.imageSmoothingQuality = "high";
+          fbCtx.drawImage(sourceCanvas, 0, fallbackY, w, fallbackH, 0, 0, w, fallbackH);
+          return fbCanvas.toDataURL("image/png");
         }
 
-        const pad = 16;
-        const cropX = Math.max(0, startX + minX - pad);
-        const cropY = Math.max(0, startY + minY - pad);
-        const cropW = Math.min(w - cropX, maxX - minX + pad * 2);
-        const cropH = Math.min(h - cropY, maxY - minY + pad * 2);
+        const padX = 20;
+        const padY = 16;
+        const cropX = Math.max(0, startX + minX - padX);
+        const cropY = Math.max(0, startY + minY - padY);
+        const cropW = Math.min(w - cropX, maxX - minX + padX * 2);
+        const cropH = Math.min(endY - cropY, maxY - minY + padY * 2);
 
         const outCanvas = document.createElement("canvas");
         outCanvas.width = cropW;
         outCanvas.height = cropH;
-        outCanvas.getContext("2d").drawImage(sourceCanvas, cropX, cropY, cropW, cropH, 0, 0, cropW, cropH);
-        return outCanvas.toDataURL("image/jpeg", 0.85);
+        const outCtx = outCanvas.getContext("2d");
+        outCtx.imageSmoothingEnabled = true;
+        outCtx.imageSmoothingQuality = "high";
+        outCtx.drawImage(sourceCanvas, cropX, cropY, cropW, cropH, 0, 0, cropW, cropH);
+
+        // 해상도 저하 방지를 위해 무손실 PNG 포맷으로 출력
+        return outCanvas.toDataURL("image/png");
       } catch (e) {
-        return sourceCanvas.toDataURL("image/jpeg", 0.8);
+        return sourceCanvas.toDataURL("image/png");
       }
     }
 
@@ -1667,11 +1727,12 @@
         const arrayBuffer = await file.arrayBuffer();
         const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
         const totalPages = pdf.numPages;
-        const extractedPages = [];
+        const detailPages = [];
+        let skippedOverviewCount = 0;
 
         for (let p = 1; p <= totalPages; p++) {
           const pct = Math.round((p / totalPages) * 90);
-          statusText.textContent = `[${key}] ${p} / ${totalPages} 페이지 시안 추출 및 규격 분석 중...`;
+          statusText.textContent = `[${key}] ${p} / ${totalPages} 페이지 세부 배너 제작 가이드 분석 중...`;
           percentText.textContent = `${pct}%`;
           progressBar.style.width = `${pct}%`;
 
@@ -1679,27 +1740,38 @@
           const textContent = await page.getTextContent();
           const pageText = textContent.items.map((it) => it.str).join(" ");
 
-          const viewport = page.getViewport({ scale: 1.35 });
+          // 앞쪽의 종합 배너 가이드 / 목차 / 전체 요약 페이지는 건너뜀
+          if (isOverviewSummaryPage(pageText, p)) {
+            skippedOverviewCount++;
+            continue;
+          }
+
+          // 글자와 배너 시안이 깨지지 않도록 고해상도(scale: 2.0)로 렌더링
+          const viewport = page.getViewport({ scale: 2.0 });
           const canvas = document.createElement("canvas");
           canvas.width = viewport.width;
           canvas.height = viewport.height;
-          await page.render({ canvasContext: canvas.getContext("2d"), viewport }).promise;
+          const ctx = canvas.getContext("2d");
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = "high";
+          await page.render({ canvasContext: ctx, viewport }).promise;
 
-          const fullImage = canvas.toDataURL("image/jpeg", 0.78);
+          const fullImage = canvas.toDataURL("image/jpeg", 0.9);
           const cropImage = extractBannerSampleCrop(canvas);
 
-          extractedPages.push({
+          detailPages.push({
             pageNum: p,
             text: pageText,
             fullImage,
-            cropImage
+            cropImage,
+            isOverview: false
           });
         }
 
-        state.pdfPages[key] = extractedPages;
+        state.pdfPages[key] = detailPages;
         savePdfPagesToStorage();
 
-        statusText.textContent = `[${key}] 분석 완료! 총 ${totalPages}페이지의 배너 샘플 이미지가 반영되었습니다.`;
+        statusText.textContent = `[${key}] 분석 완료! 종합 가이드 ${skippedOverviewCount}p 제외 후 세부 제작 가이드 ${detailPages.length}p 반영됨`;
         percentText.textContent = "100%";
         progressBar.style.width = "100%";
 
@@ -1709,18 +1781,18 @@
         const diffBox = document.getElementById("pdfDiffResultBox");
         const diffList = document.getElementById("pdfDiffList");
         diffBox.classList.remove("hidden");
-        diffList.innerHTML = extractedPages
+        diffList.innerHTML = detailPages
           .map(
             (pg) => `
             <div class="px-3.5 py-2.5 flex items-center justify-between gap-2">
-              <span class="font-bold text-slate-800">p.${pg.pageNum} 추출 완료</span>
-              <span class="text-slate-500 truncate max-w-md">${escapeHtml(pg.text.slice(0, 75) || "이미지 시안 페이지")}</span>
+              <span class="font-bold text-slate-800">p.${pg.pageNum} 세부 제작 가이드 샘플 추출 완료</span>
+              <span class="text-slate-500 truncate max-w-md">${escapeHtml(pg.text.slice(0, 75) || "배너 시안 페이지")}</span>
             </div>
           `
           )
           .join("");
 
-        showToast(`✅ ${key} 가이드 PDF (${totalPages}p) 분석 및 샘플 이미지 적용 완료!`);
+        showToast(`✅ ${key} 세부 제작 가이드 ${detailPages.length}p 추출 완료 (종합 페이지 ${skippedOverviewCount}p 제외)`);
       } catch (err) {
         console.error("PDF parse error:", err);
         showToast(`⚠️ PDF 분석 오류: ${err.message}`, true);
