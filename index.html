@@ -327,12 +327,1039 @@
   ></div>
 
   <script>
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxF8v7sj_KrSJVQWsTYOqK_xUtVxoQpopzcK2z2elEm5ih_TxfTY6ihWurkBmRQQlpU/exec";
+
     // =========================================================================
-    // [1] 설정 영역: Google Apps Script 웹 앱 URL 연결 시 실시간 구글시트 동기화
+    // [8] 초기 데이터 로드 (다음주 시트만 자동 조회)
     // =========================================================================
-    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyctz79emFWpQqS-6t1egjScu74bcSB_HHjagswBDgkFNsaGIqd9ulqgAZOnl6CZbGj/exec";
-    const STORAGE_KEY = "book_ad_copy_system_v5";
-    const SPEC_OVERRIDE_KEY = "book_ad_banner_spec_overrides_v5";
-    const PDF_DB_NAME = "BookAdGuidePdfStore";
-    const PDF_STORE_NAME = "pdfPages";
-// ... existing code ... -->
+    async function loadSheetData() {
+      const appEl = document.getElementById("appContent");
+      const chipEl = document.getElementById("syncModeChip");
+
+      if (!SCRIPT_URL || !SCRIPT_URL.trim()) {
+        state.items = loadDemoItems();
+        if (chipEl) {
+          chipEl.textContent = "샘플 연동 모드 (SCRIPT_URL 미설정)";
+          chipEl.className = "px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 font-semibold";
+        }
+        renderApp();
+        return;
+      }
+
+      if (chipEl) {
+        chipEl.textContent = `구글시트 연결 중 (${state.weekInfo.sheetTabName})...`;
+        chipEl.className = "px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200 font-semibold";
+      }
+
+      try {
+        const cleanBaseUrl = SCRIPT_URL.trim();
+        const separator = cleanBaseUrl.includes("?") ? "&" : "?";
+        const url = `${cleanBaseUrl}${separator}week=${encodeURIComponent(state.weekInfo.sheetTabName)}&_t=${Date.now()}`;
+        const res = await fetch(url, {
+          method: "GET",
+          mode: "cors",
+          redirect: "follow"
+        });
+
+        const rawText = await res.text();
+        let data = null;
+        try {
+          data = JSON.parse(rawText);
+        } catch (parseErr) {
+          const isLoginHtml = rawText.includes("accounts.google.com") || rawText.includes("ServiceLogin");
+          throw new Error(
+            isLoginHtml
+              ? "Apps Script 배포 권한이 '모든 사용자'로 설정되지 않았습니다."
+              : `JSON 파싱 실패 (HTTP ${res.status})`
+          );
+        }
+
+        if (!res.ok || !data || !data.success) {
+          throw new Error((data && data.message) || `HTTP ${res.status} 오류`);
+        }
+
+        state.items = Array.isArray(data.items) ? data.items : [];
+        if (chipEl) {
+          chipEl.textContent = `구글시트 실시간 연동됨 · ${state.weekInfo.sheetTabName}`;
+          chipEl.className = "px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold";
+        }
+        renderApp();
+      } catch (err) {
+        console.error("Google Sheet fetch error:", err);
+        if (chipEl) {
+          chipEl.textContent = `구글시트 연결 오류 (${err.message})`;
+          chipEl.className = "px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200 font-bold";
+        }
+        appEl.innerHTML = `
+          <div class="rounded-2xl bg-white border border-rose-200 p-8 text-center shadow-sm space-y-3">
+            <p class="text-base font-bold text-rose-700">⚠️ 구글시트 데이터를 불러오지 못했습니다</p>
+            <p class="text-xs sm:text-sm text-slate-700 font-medium">원인: ${escapeHtml(err.message)}</p>
+            <div class="max-w-xl mx-auto text-left rounded-xl bg-slate-50 border border-slate-200 p-4 text-xs text-slate-600 space-y-1.5">
+              <p class="font-bold text-slate-800">확인해 주세요:</p>
+              <p>1. 구글 스프레드시트 하단 탭 이름이 <strong>${escapeHtml(state.weekInfo.sheetTabName)}</strong> 로 되어 있는지 확인하세요.</p>
+              <p>2. Apps Script <strong>배포 &gt; 배포 관리</strong>에서 액세스 권한이 <strong>모든 사용자</strong>로 설정되어 있는지 확인하세요.</p>
+            </div>
+            <div class="pt-2 flex justify-center gap-2">
+              <button
+                type="button"
+                onclick="loadSheetData()"
+                class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer"
+              >
+                다시 연결 시도
+              </button>
+              <button
+                type="button"
+                onclick="loadDemoFallback()"
+                class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold border border-slate-300 cursor-pointer"
+              >
+                임시 샘플 데이터로 화면 보기
+              </button>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    function loadDemoFallback() {
+      const chipEl = document.getElementById("syncModeChip");
+      state.items = loadDemoItems();
+      if (chipEl) {
+        chipEl.textContent = "임시 샘플 모드";
+        chipEl.className = "px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 font-semibold";
+      }
+      renderApp();
+    }
+
+    // =========================================================================
+    // [1] 서점 로고 SVG Data URI & 배지 헬퍼
+    // =========================================================================
+    function getPlatformLogoDataUri(platform) {
+      const p = String(platform || "").trim().toUpperCase();
+      if (p.includes("YES") || p.includes("예스")) {
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="96" height="28" viewBox="0 0 96 28"><rect width="96" height="28" rx="6" fill="#003E9C"/><text x="48" y="19" font-family="Arial,sans-serif" font-weight="900" font-size="14" fill="#FFFFFF" text-anchor="middle" letter-spacing="0.5">YES24</text></svg>`;
+        return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
+      }
+      if (p.includes("ALADIN") || p.includes("알라딘")) {
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="96" height="28" viewBox="0 0 96 28"><rect width="96" height="28" rx="6" fill="#D81B60"/><text x="48" y="19" font-family="Arial,sans-serif" font-weight="900" font-size="13" fill="#FFFFFF" text-anchor="middle">알라딘</text></svg>`;
+        return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
+      }
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="104" height="28" viewBox="0 0 104 28"><rect width="104" height="28" rx="6" fill="#1B5E20"/><text x="52" y="19" font-family="Arial,sans-serif" font-weight="900" font-size="13" fill="#FFFFFF" text-anchor="middle">교보문고</text></svg>`;
+      return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
+    }
+
+    function normalizePlatformKey(platform) {
+      const p = String(platform || "").trim().toUpperCase();
+      if (p.includes("YES") || p.includes("예스")) return "YES24";
+      if (p.includes("ALADIN") || p.includes("알라딘")) return "알라딘";
+      if (p.includes("KYOBO") || p.includes("교보")) return "교보문고";
+      return String(platform || "기타").trim();
+    }
+
+    // =========================================================================
+    // [2] 다음 주 광고 기간 자동 계산 (오늘 기준 다음 주 월~일)
+    // =========================================================================
+    function getNextWeekRange(baseDate = new Date()) {
+      const d = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate());
+      const day = d.getDay(); // 0(일)~6(토)
+      const diffToNextMon = day === 0 ? 1 : 8 - day;
+      const nextMon = new Date(d);
+      nextMon.setDate(d.getDate() + diffToNextMon);
+      const nextSun = new Date(nextMon);
+      nextSun.setDate(nextMon.getDate() + 6);
+
+      const pad = (n) => String(n).padStart(2, "0");
+      const y = nextMon.getFullYear();
+      const m1 = pad(nextMon.getMonth() + 1);
+      const d1 = pad(nextMon.getDate());
+      const m2 = pad(nextSun.getMonth() + 1);
+      const d2 = pad(nextSun.getDate());
+
+      return {
+        displayText: `${y}/${m1}/${d1}~${m2}/${d2}`,
+        sheetTabName: `${y}-${m1}-${d1}~${m2}-${d2}`
+      };
+    }
+
+    // =========================================================================
+    // [3] 기본 배너 COPY 규격 데이터 (YES24 / 알라딘 / 교보문고)
+    // =========================================================================
+    const DEFAULT_BANNER_SPECS = [
+      // YES24 (28개)
+      { platform: "YES24", section: "[PC] 글로벌", bannerName: "[PC] 글로벌 - 1. 검색창", copyCount: 1, mainLimit: "25자 이내", subLimit: "-", mainMax: 25, subMax: 0, countSpaces: true, note: "띄어쓰기 포함 25자 이내 (★ # 등 특수기호 금지)" },
+      { platform: "YES24", section: "[PC] 글로벌", bannerName: "[PC] 글로벌 - 2. 어깨", copyCount: 1, mainLimit: "16자 이내", subLimit: "-", mainMax: 16, subMax: 0, countSpaces: true, note: "16자 이내 (2줄 공백포함) · 360x224px · 배경 #FFFFFF" },
+      { platform: "YES24", section: "[PC] 글로벌", bannerName: "[PC] 글로벌 - 3. 웰컴 팝업", copyCount: 2, mainLimit: "20자 이내", subLimit: "30자 이내", mainMax: 20, subMax: 30, countSpaces: true, note: "메인 20자 이내(2줄 공백포함) / 서브 30자 이내(2줄 공백포함)" },
+      { platform: "YES24", section: "[PC] 웰컴", bannerName: "[PC] 웰컴 - 1. 예스나우 스페셜 Pick", copyCount: 2, mainLimit: "20자 이내", subLimit: "20자 이내", mainMax: 20, subMax: 20, countSpaces: false, note: "메인 20자 이내(2줄 공백제외) / 서브 20자 이내(2줄 공백제외)" },
+      { platform: "YES24", section: "[PC] 웰컴", bannerName: "[PC] 웰컴 - 2. 화제의 책 / 3. 이주의 책 / 4. 이책 어때?", copyCount: 2, mainLimit: "20자 이내", subLimit: "14자 이내", mainMax: 20, subMax: 14, countSpaces: false, note: "메인 20자 이내(2줄 공백제외) / 서브 14자 이내(1줄 공백제외)" },
+      { platform: "YES24", section: "[PC] 웰컴", bannerName: "[PC] 웰컴 - 5. 웰컴 좌측 미니", copyCount: 2, mainLimit: "12자 이내", subLimit: "16자 이내", mainMax: 12, subMax: 16, countSpaces: false, note: "메인 12자 이내(최대 2줄 공백제외) / 서브 16자 이내(최대 2줄 공백제외)" },
+      { platform: "YES24", section: "[PC] 웰컴", bannerName: "[PC] 웰컴 - 6. 출판사 추천", copyCount: 2, mainLimit: "18자 이내", subLimit: "18자 이내", mainMax: 18, subMax: 18, countSpaces: false, note: "메인 18자 이내(최대 3줄 공백제외) / 서브 18자 이내(최대 3줄 공백제외)" },
+      { platform: "YES24", section: "[PC] 웰컴", bannerName: "[PC] 웰컴 - 7. 웰컴 플로팅", copyCount: 2, mainLimit: "20자 이내", subLimit: "16자 이내", mainMax: 20, subMax: 16, countSpaces: true, note: "메인 20자 이내(2줄 공백포함) / 서브 16자 이내(1줄 공백포함)" },
+      { platform: "YES24", section: "[PC] 국내도서", bannerName: "[PC] 국내도서 - 1. 국내도서 빅", copyCount: 2, mainLimit: "20자 이내", subLimit: "20자 이내", mainMax: 20, subMax: 20, countSpaces: false, note: "메인 20자 이내(2줄 공백제외) / 서브 20자 이내(2줄 공백제외)" },
+      { platform: "YES24", section: "[PC] 베스트셀러", bannerName: "[PC] 베스트셀러 - 1. 베스트셀러 상단", copyCount: 2, mainLimit: "30자 이내", subLimit: "40자 이내", mainMax: 30, subMax: 40, countSpaces: true, note: "메인 30자 이내(1줄 공백포함) / 서브 40자 이내(1줄 공백포함)" },
+      { platform: "YES24", section: "[PC] 검색결과", bannerName: "[PC] 검색결과 - 1. 검색결과 미니", copyCount: 2, mainLimit: "18자 이내", subLimit: "10자 이내", mainMax: 18, subMax: 10, countSpaces: false, note: "메인 18자 이내(2줄 공백제외) / 서브 10자 이내(1줄 공백제외)" },
+      { platform: "YES24", section: "[PC] 검색결과", bannerName: "[PC] 검색결과 - 2. 총알검색 빅", copyCount: 2, mainLimit: "20자 이내", subLimit: "14자 이내", mainMax: 20, subMax: 14, countSpaces: false, note: "메인 20자 이내(2줄 공백제외) / 서브 14자 이내(2줄 공백제외)" },
+      { platform: "YES24", section: "[PC] 검색결과", bannerName: "[PC] 검색결과 - 3. 키워드 배너 광고", copyCount: 2, mainLimit: "20자 이내", subLimit: "30자 이내", mainMax: 20, subMax: 30, countSpaces: false, note: "메인 20자 이내(1줄 공백제외) / 서브 30자 이내(2줄 공백제외)" },
+      { platform: "YES24", section: "[모바일] 검색결과", bannerName: "[모바일] 검색결과 - 3. 키워드 배너 광고", copyCount: 2, mainLimit: "10자 이내", subLimit: "16자 이내", mainMax: 10, subMax: 16, countSpaces: false, note: "메인 10자 이내(1줄 공백제외) / 서브 16자 이내(2줄 공백제외)" },
+      { platform: "YES24", section: "[PC] 상세영역", bannerName: "[PC] 상세영역 - 1. 상품상세 플로팅", copyCount: 2, mainLimit: "30자 이내", subLimit: "20자 이내", mainMax: 30, subMax: 20, countSpaces: false, note: "메인 30자 이내(2줄 공백제외) / 서브 20자 이내(2줄 공백제외)" },
+      { platform: "YES24", section: "[PC] 상세영역", bannerName: "[PC] 상세영역 - 2. 상품상세 중단", copyCount: 2, mainLimit: "16자 이내", subLimit: "10자 이내", mainMax: 16, subMax: 10, countSpaces: false, note: "메인 16자 이내(1~2줄 공백제외) / 서브 10자 이내(1줄 공백제외)" },
+      { platform: "YES24", section: "[PC] 상세영역", bannerName: "[PC] 상세영역 - 3. 상품상세 하단", copyCount: 2, mainLimit: "30자 이내", subLimit: "30자 이내", mainMax: 30, subMax: 30, countSpaces: false, note: "메인 30자 이내(2줄 공백제외) / 서브 30자 이내(2줄 공백제외)" },
+      { platform: "YES24", section: "[모바일] 웹/앱", bannerName: "[모바일 - 웹/앱] 1. 웰컴 팝업", copyCount: 2, mainLimit: "30자 이내", subLimit: "20자 이내", mainMax: 30, subMax: 20, countSpaces: false, note: "메인 30자 이내(줄당 15자 2줄 공백제외) / 서브 20자 이내(1줄 공백제외)" },
+      { platform: "YES24", section: "[모바일] 웹/앱", bannerName: "[모바일 - 웹/앱] 2. 검색창", copyCount: 1, mainLimit: "19자 이내", subLimit: "-", mainMax: 19, subMax: 0, countSpaces: true, note: "띄어쓰기 포함 19자 이내 (서브 페이지 최대 15자)" },
+      { platform: "YES24", section: "[모바일] 웹/앱", bannerName: "[모바일 웹/앱] 3. 웰컴 상단 / 4. 웰컴 트렌드 / 7. 국내도서 상단 / 10. 상품상세 중단 / 13. 베스트셀러 팝업", copyCount: 2, mainLimit: "20자 이내", subLimit: "20자 이내", mainMax: 20, subMax: 20, countSpaces: false, note: "메인 20자 이내(2~3줄 공백제외) / 서브 20자 이내(2줄 공백제외)" },
+      { platform: "YES24", section: "[모바일] 웹/앱", bannerName: "[모바일 웹/앱] 5. 웰컴 중단 / 9. 베스트셀러 상단 / 11. 검색창상세 하단", copyCount: 2, mainLimit: "13자 이내", subLimit: "18자 이내", mainMax: 13, subMax: 18, countSpaces: false, note: "메인 최대 13자(1줄) / 서브 최대 18자(1줄)" },
+      { platform: "YES24", section: "[모바일] 웹/앱", bannerName: "[모바일 - 웹/앱] 8. 국내도서 중단", copyCount: 2, mainLimit: "20자 이내", subLimit: "15자 이내", mainMax: 20, subMax: 15, countSpaces: true, note: "메인 20자 이내(2줄 공백포함) / 서브 15자 이내(1줄 공백포함)" },
+      { platform: "YES24", section: "[모바일] 웹/앱", bannerName: "[모바일 - 웹/앱] 12. 앱 종료 팝업", copyCount: 1, mainLimit: "-", subLimit: "-", mainMax: 0, subMax: 0, countSpaces: false, note: "출판사 자유 디자인 (627x637px 115KB 이하 JPEG)" },
+      { platform: "YES24", section: "[모바일] 웹/앱", bannerName: "[모바일 - 웹/앱] 6. 지금 인기있어요 HOT", copyCount: 1, mainLimit: "-", subLimit: "-", mainMax: 0, subMax: 0, countSpaces: false, note: "상품 정보 입력 시 도서 제목과 이미지 자동 노출" },
+      { platform: "YES24", section: "[PC/모바일] 이벤트", bannerName: "[PC/모바일] 1. 이벤트 상단", copyCount: 2, mainLimit: "20자 이내", subLimit: "20자 이내", mainMax: 20, subMax: 20, countSpaces: false, note: "메인 20자 이내(2~3줄 공백제외) / 서브 20자 이내(2줄 공백제외)" },
+      { platform: "YES24", section: "[DM] 앱 푸시", bannerName: "[DM] 1. 앱 푸시", copyCount: 2, mainLimit: "20자 이내", subLimit: "20자 이내", mainMax: 20, subMax: 20, countSpaces: false, note: "메인 20자 이내(2~3줄 공백제외) / 서브 20자 이내(2줄 공백제외)" },
+      { platform: "YES24", section: "[모바일] 웹/앱", bannerName: "[모바일 - 웹/앱] 14. 앱 인트로 배너", copyCount: 2, mainLimit: "16자 이내", subLimit: "24자 이내", mainMax: 16, subMax: 24, countSpaces: false, note: "메인 16자 이내(최대 2줄 공백제외) / 서브 24자 이내(최대 2줄 공백제외)" },
+      { platform: "YES24", section: "[모바일] 웹/앱", bannerName: "[모바일 - 웹/앱] 15. 앱/웹 타겟팅 배너", copyCount: 2, mainLimit: "20자 이내", subLimit: "40자 이내", mainMax: 20, subMax: 40, countSpaces: false, note: "메인 20자 이내(최대 2줄 공백제외) / 서브 40자 이내(최대 3줄 공백제외)" },
+
+      // 알라딘 (25개)
+      { platform: "알라딘", section: "PC 글로벌/검색", bannerName: "검색창", copyCount: 1, mainLimit: "20자 이내", subLimit: "-", mainMax: 20, subMax: 0, countSpaces: true, note: "20자 이내 카피 (15구좌)" },
+      { platform: "알라딘", section: "PC 글로벌/헤더", bannerName: "헤더 우측", copyCount: 1, mainLimit: "15자 이내", subLimit: "-", mainMax: 15, subMax: 0, countSpaces: true, note: "15자 이내 카피 (8구좌)" },
+      { platform: "알라딘", section: "PC 웰컴", bannerName: "웰컴 좌측 상단", copyCount: 1, mainLimit: "20자 이내", subLimit: "-", mainMax: 20, subMax: 0, countSpaces: true, note: "20자 이내 카피 (8구좌)" },
+      { platform: "알라딘", section: "PC 웰컴", bannerName: "웰컴 퀵", copyCount: 1, mainLimit: "10자 이내", subLimit: "-", mainMax: 10, subMax: 0, countSpaces: true, note: "10자 이내 카피 (7구좌)" },
+      { platform: "알라딘", section: "PC 웰컴", bannerName: "웰컴 레이어", copyCount: 1, mainLimit: "20자 이내", subLimit: "-", mainMax: 20, subMax: 0, countSpaces: true, note: "20자 이내 카피 (2구좌 · 월요일 오전 7~8시경 업데이트)" },
+      { platform: "알라딘", section: "PC 웰컴", bannerName: "웰컴 플래시", copyCount: 1, mainLimit: "20자 이내", subLimit: "-", mainMax: 20, subMax: 0, countSpaces: true, note: "20자 이내 카피 (16구좌 · 월요일 오후 5~6시경 업데이트)" },
+      { platform: "알라딘", section: "PC 웰컴", bannerName: "웰컴 우상단", copyCount: 2, mainLimit: "10자 이내", subLimit: "10자 이내", mainMax: 10, subMax: 10, countSpaces: true, note: "상단 10자 이내 / 하단 10자 이내 카피 (6구좌)" },
+      { platform: "알라딘", section: "PC 웰컴", bannerName: "웰컴 중단 와이드", copyCount: 1, mainLimit: "25자 이내", subLimit: "-", mainMax: 25, subMax: 0, countSpaces: true, note: "25자 이내 카피 (6구좌)" },
+      { platform: "알라딘", section: "PC 웰컴", bannerName: "웰컴 중단", copyCount: 1, mainLimit: "25자 이내", subLimit: "-", mainMax: 25, subMax: 0, countSpaces: true, note: "25자 이내 카피 (9구좌)" },
+      { platform: "알라딘", section: "PC 국내도서", bannerName: "국내도서 메인 우상단", copyCount: 1, mainLimit: "15자 이내", subLimit: "-", mainMax: 15, subMax: 0, countSpaces: true, note: "15자 이내 카피 (5구좌)" },
+      { platform: "알라딘", section: "PC 상품상세", bannerName: "상품페이지 상단", copyCount: 1, mainLimit: "15자 이내", subLimit: "-", mainMax: 15, subMax: 0, countSpaces: true, note: "15자 이내 카피 (8구좌)" },
+      { platform: "알라딘", section: "PC 상품상세", bannerName: "상품페이지 스폰서링크", copyCount: 1, mainLimit: "-", subLimit: "-", mainMax: 0, subMax: 0, countSpaces: true, note: "서로 다른 네 권의 도서 제목 입력 (8구좌)" },
+      { platform: "알라딘", section: "PC 베스트셀러", bannerName: "베스트셀러 페이지 상단", copyCount: 1, mainLimit: "25자 이내", subLimit: "-", mainMax: 25, subMax: 0, countSpaces: true, note: "25자 이내 카피 (4구좌)" },
+      { platform: "알라딘", section: "PC 베스트셀러", bannerName: "베스트셀러 페이지 좌측", copyCount: 1, mainLimit: "-", subLimit: "-", mainMax: 0, subMax: 0, countSpaces: true, note: "출판사 직접 제작 이미지 (172x550px · 8구좌)" },
+      { platform: "알라딘", section: "PC 로그인", bannerName: "로그인 팝업", copyCount: 1, mainLimit: "-", subLimit: "-", mainMax: 0, subMax: 0, countSpaces: true, note: "출판사 직접 제작 이미지 (341x310px · 6구좌)" },
+      { platform: "알라딘", section: "PC/모바일 검색", bannerName: "검색결과 빅 (키워드별/PC+모바일)", copyCount: 1, mainLimit: "-", subLimit: "-", mainMax: 0, subMax: 0, countSpaces: true, note: "출판사 직접 제작 (PC: 710x100 / 모바일: 720x210)" },
+      { platform: "알라딘", section: "PC 검색", bannerName: "검색결과 우측 (공통)", copyCount: 1, mainLimit: "-", subLimit: "-", mainMax: 0, subMax: 0, countSpaces: true, note: "출판사 직접 제작 (140x220px · 4구좌)" },
+      { platform: "알라딘", section: "PC 분야", bannerName: "분야페이지 상단", copyCount: 1, mainLimit: "25자 이내", subLimit: "-", mainMax: 25, subMax: 0, countSpaces: true, note: "25자 이내 카피 (분야별 3구좌)" },
+      { platform: "알라딘", section: "모바일 검색", bannerName: "모바일 검색창 광고", copyCount: 1, mainLimit: "13자 이내", subLimit: "-", mainMax: 13, subMax: 0, countSpaces: true, note: "13자 이내 카피 (15구좌)" },
+      { platform: "알라딘", section: "모바일 웰컴", bannerName: "모바일 웰컴 상단", copyCount: 1, mainLimit: "20자 이내", subLimit: "-", mainMax: 20, subMax: 0, countSpaces: true, note: "20자 이내 카피 (10구좌)" },
+      { platform: "알라딘", section: "모바일 웰컴", bannerName: "모바일 웰컴 하단 (+국내도서 상단)", copyCount: 1, mainLimit: "20자 이내", subLimit: "-", mainMax: 20, subMax: 0, countSpaces: true, note: "20자 이내 카피 (6구좌)" },
+      { platform: "알라딘", section: "모바일 웰컴", bannerName: "모바일 웰컴 팝업", copyCount: 1, mainLimit: "25자 이내", subLimit: "-", mainMax: 25, subMax: 0, countSpaces: true, note: "25자 이내 카피 (광고 4구좌)" },
+      { platform: "알라딘", section: "모바일 앱", bannerName: "모바일 앱 로딩", copyCount: 1, mainLimit: "25자 이내", subLimit: "-", mainMax: 25, subMax: 0, countSpaces: true, note: "25자 이내 카피 (패키지 전용 · 광고 3구좌)" },
+      { platform: "알라딘", section: "모바일 베스트", bannerName: "모바일 베스트셀러 상단", copyCount: 1, mainLimit: "20자 이내", subLimit: "-", mainMax: 20, subMax: 0, countSpaces: true, note: "20자 이내 카피 (5구좌)" },
+      { platform: "알라딘", section: "모바일 상품상세", bannerName: "모바일 상품페이지 상단", copyCount: 1, mainLimit: "20자 이내", subLimit: "-", mainMax: 20, subMax: 0, countSpaces: true, note: "20자 이내 카피 (5구좌)" },
+
+      // 교보문고 기본 (4개)
+      { platform: "교보문고", section: "PC/모바일 메인", bannerName: "메인 배너", copyCount: 2, mainLimit: "25자 이내", subLimit: "25자 이내", mainMax: 25, subMax: 25, countSpaces: true, note: "교보문고 메인 배너 기본 규격" },
+      { platform: "교보문고", section: "PC 메인", bannerName: "오늘의 책", copyCount: 1, mainLimit: "25자 이내", subLimit: "-", mainMax: 25, subMax: 0, countSpaces: true, note: "교보문고 오늘의 책 기본 규격" },
+      { platform: "교보문고", section: "분야", bannerName: "분야 베스트 배너", copyCount: 1, mainLimit: "20자 이내", subLimit: "-", mainMax: 20, subMax: 0, countSpaces: true, note: "교보문고 분야 베스트 기본 규격" },
+      { platform: "교보문고", section: "모바일", bannerName: "모바일 웰컴 배너", copyCount: 2, mainLimit: "25자 이내", subLimit: "25자 이내", mainMax: 25, subMax: 25, countSpaces: true, note: "교보문고 모바일 웰컴 기본 규격" }
+    ];
+
+    // =========================================================================
+    // [4] 전역 상태 관리
+    // =========================================================================
+    const state = {
+      weekInfo: getNextWeekRange(),
+      isAdmin: false,
+      specs: [...DEFAULT_BANNER_SPECS],
+      items: [],
+      activeSpecTab: "YES24",
+      specSearchQuery: "",
+      pdfPages: {
+        YES24: [],
+        알라딘: [],
+        교보문고: []
+      },
+      viewer: {
+        platform: "YES24",
+        pageIdx: 0
+      }
+    };
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function showToast(msg, isError = false) {
+      const el = document.getElementById("toastMessage");
+      if (!el) return;
+      el.textContent = msg;
+      el.className = isError
+        ? "fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl bg-rose-700 text-white text-xs sm:text-sm font-semibold shadow-xl border border-rose-500"
+        : "fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl bg-slate-900 text-white text-xs sm:text-sm font-semibold shadow-xl border border-slate-700";
+      el.classList.remove("hidden");
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => {
+        el.classList.add("hidden");
+      }, 3200);
+    }
+
+    function findBannerSpec(platform, bannerName) {
+      const normP = normalizePlatformKey(platform);
+      const targetName = String(bannerName || "").trim().toLowerCase();
+      let found = state.specs.find(
+        (s) => normalizePlatformKey(s.platform) === normP && s.bannerName.trim().toLowerCase() === targetName
+      );
+      if (!found) {
+        found = state.specs.find(
+          (s) =>
+            normalizePlatformKey(s.platform) === normP &&
+            (s.bannerName.toLowerCase().includes(targetName) || targetName.includes(s.bannerName.toLowerCase()))
+        );
+      }
+      return (
+        found || {
+          platform: normP,
+          section: normP,
+          bannerName: bannerName || "일반 배너",
+          copyCount: 1,
+          mainLimit: "20자 이내",
+          subLimit: "-",
+          mainMax: 20,
+          subMax: 0,
+          countSpaces: true,
+          note: "가이드 규격에 맞춰 카피를 입력해 주세요."
+        }
+      );
+    }
+
+    function countChars(text, countSpaces) {
+      const s = String(text || "");
+      return countSpaces ? s.length : s.replace(/\s/g, "").length;
+    }
+
+    function loadDemoItems() {
+      return [
+        {
+          rowId: "1207-001",
+          bookTitle: "유엔미래보고서",
+          platform: "YES24",
+          bannerName: "[PC] 웰컴 - 1. 예스나우 스페셜 Pick",
+          copyCount: 2,
+          mainCopy: "AI와 초가속 시대가 바꿀 2030년 부의 지도",
+          subCopy: "세계 미래학자들이 예측한 향후 10년 생존 전략",
+          updatedAt: "2026-12-03 10:15:00"
+        },
+        {
+          rowId: "1207-002",
+          bookTitle: "유엔미래보고서",
+          platform: "알라딘",
+          bannerName: "웰컴 좌측 상단",
+          copyCount: 1,
+          mainCopy: "2030년 당신의 직업과 자산은 안전할까?",
+          subCopy: "",
+          updatedAt: "2026-12-03 10:16:00"
+        },
+        {
+          rowId: "1207-003",
+          bookTitle: "유엔미래보고서",
+          platform: "교보문고",
+          bannerName: "메인 배너",
+          copyCount: 2,
+          mainCopy: "미래를 먼저 읽는 자가 다음 10년을 지배한다",
+          subCopy: "유엔미래보고서 2030 특별판 출간",
+          updatedAt: "2026-12-03 10:18:00"
+        },
+        {
+          rowId: "1207-004",
+          bookTitle: "집중력 죽이기",
+          platform: "YES24",
+          bannerName: "[PC] 웰컴 - 2. 화제의 책 / 3. 이주의 책 / 4. 이책 어때?",
+          copyCount: 2,
+          mainCopy: "당신의 뇌를 믿지 마라, 집중은 무한히 지속되지 않는다",
+          subCopy: "지금 중요한 것만 남기는 진짜 기술",
+          updatedAt: ""
+        },
+        {
+          rowId: "1207-005",
+          bookTitle: "집중력 죽이기",
+          platform: "알라딘",
+          bannerName: "모바일 웰컴 팝업",
+          copyCount: 1,
+          mainCopy: "산만한 매일을 개운하게 끝내는 뇌 사용법",
+          subCopy: "",
+          updatedAt: ""
+        },
+        {
+          rowId: "1207-006",
+          bookTitle: "집중력 죽이기",
+          platform: "교보문고",
+          bannerName: "오늘의 책",
+          copyCount: 1,
+          mainCopy: "흩어진 몰입을 되찾는 과학적 뇌 루틴",
+          subCopy: "",
+          updatedAt: ""
+        }
+      ];
+    }
+
+    // =========================================================================
+    // [5] 도서별 카드 및 COPY 입력 화면 렌더링
+    // =========================================================================
+    function renderApp() {
+      const appEl = document.getElementById("appContent");
+      if (!appEl) return;
+
+      if (!state.items || state.items.length === 0) {
+        appEl.innerHTML = `
+          <div class="rounded-2xl bg-white border border-slate-200 p-10 text-center shadow-sm space-y-2">
+            <p class="text-base font-bold text-slate-800">해당 주차(${escapeHtml(state.weekInfo.sheetTabName)})에 등록된 배너 구좌가 없습니다.</p>
+            <p class="text-xs text-slate-500">구글 스프레드시트의 <strong>${escapeHtml(state.weekInfo.sheetTabName)}</strong> 탭에 도서 및 배너 구좌를 입력해 주세요.</p>
+          </div>
+        `;
+        return;
+      }
+
+      // 도서명 기준으로 그룹화
+      const groups = new Map();
+      state.items.forEach((item) => {
+        const title = String(item.bookTitle || "도서명 미지정").trim();
+        if (!groups.has(title)) groups.set(title, []);
+        groups.get(title).push(item);
+      });
+
+      let html = "";
+      groups.forEach((rows, bookTitle) => {
+        const completedCount = rows.filter((r) => String(r.mainCopy || "").trim().length > 0).length;
+        const allDone = completedCount === rows.length;
+
+        html += `
+          <section class="rounded-2xl bg-white border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <span class="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-blue-100 text-blue-800 font-extrabold text-sm">
+                  📖
+                </span>
+                <div>
+                  <h2 class="text-base sm:text-lg font-extrabold text-slate-900">${escapeHtml(bookTitle)}</h2>
+                  <p class="text-xs text-slate-500">배정된 광고 구좌 ${rows.length}건</p>
+                </div>
+              </div>
+              <span class="px-3 py-1 rounded-full text-xs font-bold ${
+                allDone
+                  ? "bg-emerald-100 text-emerald-800 border border-emerald-200"
+                  : "bg-amber-100 text-amber-800 border border-amber-200"
+              }">
+                입력 현황 ${completedCount} / ${rows.length} 완료
+              </span>
+            </div>
+
+            <div class="divide-y divide-slate-200">
+              ${rows.map((row) => renderBannerRow(row)).join("")}
+            </div>
+          </section>
+        `;
+      });
+
+      appEl.innerHTML = html;
+      attachRowEvents();
+    }
+
+    function renderBannerRow(row) {
+      const spec = findBannerSpec(row.platform, row.bannerName);
+      const effectiveCopyCount = Number(row.copyCount || spec.copyCount || 1);
+      const isTwoCopy = effectiveCopyCount >= 2;
+      const logoUri = getPlatformLogoDataUri(row.platform);
+
+      const mainLen = countChars(row.mainCopy, spec.countSpaces);
+      const subLen = countChars(row.subCopy, spec.countSpaces);
+      const mainOver = spec.mainMax > 0 && mainLen > spec.mainMax;
+      const subOver = isTwoCopy && spec.subMax > 0 && subLen > spec.subMax;
+      const spaceLabel = spec.countSpaces ? "공백포함" : "공백제외";
+
+      return `
+        <div class="p-5 hover:bg-slate-50/70 transition" data-row-id="${escapeHtml(row.rowId)}">
+          <div class="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
+            <!-- 좌측: 서점 로고 + 배너명 (호버/클릭 가이드 트리거) -->
+            <div class="lg:w-[34%] space-y-2">
+              <div class="flex items-center gap-2 flex-wrap">
+                <img src="${logoUri}" alt="${escapeHtml(row.platform)}" class="h-6 w-auto object-contain rounded" />
+                <span class="px-2 py-0.5 rounded-md text-[11px] font-bold ${
+                  isTwoCopy
+                    ? "bg-indigo-50 text-indigo-700 border border-indigo-200"
+                    : "bg-slate-100 text-slate-700 border border-slate-200"
+                }">
+                  ${isTwoCopy ? "메인 + 서브 (2 COPY)" : "단일 COPY (1 COPY)"}
+                </span>
+              </div>
+
+              <div>
+                <button
+                  type="button"
+                  class="banner-trigger text-left font-bold text-sm sm:text-base text-slate-900 hover:text-blue-700 underline decoration-dotted underline-offset-4 transition"
+                  data-platform="${escapeHtml(row.platform)}"
+                  data-banner="${escapeHtml(row.bannerName)}"
+                >
+                  ${escapeHtml(row.bannerName)}
+                </button>
+              </div>
+
+              <div class="text-xs text-slate-500 space-y-0.5">
+                <div>
+                  규격: <strong class="text-slate-700">메인 ${escapeHtml(spec.mainLimit)}</strong>
+                  ${isTwoCopy ? ` / <strong class="text-slate-700">서브 ${escapeHtml(spec.subLimit)}</strong>` : ""}
+                  <span class="text-[11px] text-slate-400">(${spaceLabel})</span>
+                </div>
+                <div class="text-[11px] text-slate-400">${escapeHtml(spec.note)}</div>
+              </div>
+            </div>
+
+            <!-- 우측: 카피 입력 필드 및 저장 버튼 -->
+            <div class="lg:w-[66%] space-y-3">
+              <!-- 메인 COPY -->
+              <div>
+                <div class="flex items-center justify-between text-xs mb-1">
+                  <label class="font-bold text-slate-700">
+                    ${isTwoCopy ? "메인 COPY" : "광고 COPY"}
+                  </label>
+                  <span
+                    class="main-counter font-semibold ${mainOver ? "text-rose-600" : "text-slate-500"}"
+                    data-max="${spec.mainMax}"
+                    data-spaces="${spec.countSpaces ? "1" : "0"}"
+                  >
+                    ${mainLen}${spec.mainMax > 0 ? ` / ${spec.mainMax}자` : "자"} (${spaceLabel})
+                  </span>
+                </div>
+                <input
+                  type="text"
+                  class="main-copy-input w-full px-3.5 py-2.5 rounded-xl border ${
+                    mainOver ? "border-rose-400 bg-rose-50/40" : "border-slate-300 bg-white"
+                  } text-sm text-slate-900 focus:outline-none focus:border-blue-600"
+                  placeholder="메인 광고 카피를 입력하세요..."
+                  value="${escapeHtml(row.mainCopy)}"
+                />
+              </div>
+
+              <!-- 서브 COPY (2 COPY 구좌인 경우에만 표시) -->
+              ${
+                isTwoCopy
+                  ? `
+                <div>
+                  <div class="flex items-center justify-between text-xs mb-1">
+                    <label class="font-bold text-slate-700">서브 COPY</label>
+                    <span
+                      class="sub-counter font-semibold ${subOver ? "text-rose-600" : "text-slate-500"}"
+                      data-max="${spec.subMax}"
+                      data-spaces="${spec.countSpaces ? "1" : "0"}"
+                    >
+                      ${subLen}${spec.subMax > 0 ? ` / ${spec.subMax}자` : "자"} (${spaceLabel})
+                    </span>
+                  </div>
+                  <input
+                    type="text"
+                    class="sub-copy-input w-full px-3.5 py-2.5 rounded-xl border ${
+                      subOver ? "border-rose-400 bg-rose-50/40" : "border-slate-300 bg-white"
+                    } text-sm text-slate-900 focus:outline-none focus:border-blue-600"
+                    placeholder="서브 광고 카피를 입력하세요..."
+                    value="${escapeHtml(row.subCopy)}"
+                  />
+                </div>
+              `
+                  : ""
+              }
+
+              <!-- 하단 저장 액션 바 -->
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <span class="updated-at-label text-[11px] text-slate-400">
+                  ${row.updatedAt ? `최근 저장: ${escapeHtml(row.updatedAt)}` : "아직 저장되지 않음"}
+                </span>
+                <button
+                  type="button"
+                  class="save-row-btn px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-xs transition cursor-pointer"
+                >
+                  💾 구글시트 저장
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function attachRowEvents() {
+      // 실시간 글자수 카운트
+      document.querySelectorAll("[data-row-id]").forEach((rowEl) => {
+        const rowId = rowEl.getAttribute("data-row-id");
+        const mainInput = rowEl.querySelector(".main-copy-input");
+        const mainCounter = rowEl.querySelector(".main-counter");
+        const subInput = rowEl.querySelector(".sub-copy-input");
+        const subCounter = rowEl.querySelector(".sub-counter");
+        const saveBtn = rowEl.querySelector(".save-row-btn");
+
+        if (mainInput && mainCounter) {
+          mainInput.addEventListener("input", () => {
+            const max = Number(mainCounter.getAttribute("data-max") || 0);
+            const countSpaces = mainCounter.getAttribute("data-spaces") === "1";
+            const len = countChars(mainInput.value, countSpaces);
+            const over = max > 0 && len > max;
+            mainCounter.textContent = `${len}${max > 0 ? ` / ${max}자` : "자"} (${countSpaces ? "공백포함" : "공백제외"})`;
+            mainCounter.className = `main-counter font-semibold ${over ? "text-rose-600" : "text-slate-500"}`;
+            mainInput.className = `main-copy-input w-full px-3.5 py-2.5 rounded-xl border ${
+              over ? "border-rose-400 bg-rose-50/40" : "border-slate-300 bg-white"
+            } text-sm text-slate-900 focus:outline-none focus:border-blue-600`;
+          });
+        }
+
+        if (subInput && subCounter) {
+          subInput.addEventListener("input", () => {
+            const max = Number(subCounter.getAttribute("data-max") || 0);
+            const countSpaces = subCounter.getAttribute("data-spaces") === "1";
+            const len = countChars(subInput.value, countSpaces);
+            const over = max > 0 && len > max;
+            subCounter.textContent = `${len}${max > 0 ? ` / ${max}자` : "자"} (${countSpaces ? "공백포함" : "공백제외"})`;
+            subCounter.className = `sub-counter font-semibold ${over ? "text-rose-600" : "text-slate-500"}`;
+            subInput.className = `sub-copy-input w-full px-3.5 py-2.5 rounded-xl border ${
+              over ? "border-rose-400 bg-rose-50/40" : "border-slate-300 bg-white"
+            } text-sm text-slate-900 focus:outline-none focus:border-blue-600`;
+          });
+        }
+
+        if (saveBtn) {
+          saveBtn.addEventListener("click", () => {
+            saveRowToSheet(rowId, rowEl);
+          });
+        }
+      });
+
+      // 배너명 마우스 호버 / 클릭 가이드 프리뷰
+      document.querySelectorAll(".banner-trigger").forEach((btn) => {
+        btn.addEventListener("mouseenter", (e) => showHoverPreview(e, btn));
+        btn.addEventListener("mousemove", (e) => positionHoverPreview(e));
+        btn.addEventListener("mouseleave", hideHoverPreview);
+        btn.addEventListener("click", () => openBannerDetailViewer(btn));
+      });
+    }
+
+    async function saveRowToSheet(rowId, rowEl) {
+      const mainCopy = rowEl.querySelector(".main-copy-input")?.value ?? "";
+      const subCopy = rowEl.querySelector(".sub-copy-input")?.value ?? "";
+      const saveBtn = rowEl.querySelector(".save-row-btn");
+      const updatedLabel = rowEl.querySelector(".updated-at-label");
+
+      if (saveBtn) {
+        saveBtn.disabled = true;
+        saveBtn.textContent = "저장 중...";
+      }
+
+      try {
+        const res = await fetch(SCRIPT_URL.trim(), {
+          method: "POST",
+          mode: "cors",
+          redirect: "follow",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            week: state.weekInfo.sheetTabName,
+            rowId,
+            mainCopy,
+            subCopy
+          })
+        });
+
+        const data = await res.json();
+        if (!data || !data.success) {
+          throw new Error((data && data.message) || "저장에 실패했습니다.");
+        }
+
+        const item = state.items.find((it) => it.rowId === rowId);
+        if (item) {
+          item.mainCopy = mainCopy;
+          item.subCopy = subCopy;
+          item.updatedAt = data.updatedAt || "";
+        }
+        if (updatedLabel) {
+          updatedLabel.textContent = `최근 저장: ${data.updatedAt}`;
+        }
+        showToast("✅ 구글시트에 광고 COPY가 저장되었습니다.");
+        renderApp();
+      } catch (err) {
+        console.error("Save error:", err);
+        showToast(`⚠️ 저장 오류: ${err.message}`, true);
+      } finally {
+        if (saveBtn) {
+          saveBtn.disabled = false;
+          saveBtn.textContent = "💾 구글시트 저장";
+        }
+      }
+    }
+
+    // =========================================================================
+    // [6] 배너 호버 프리뷰 및 확대 모달
+    // =========================================================================
+    function buildVisualMockupHtml(platform, spec) {
+      const p = normalizePlatformKey(platform);
+      const pages = state.pdfPages[p] || [];
+      if (pages.length > 0) {
+        const matched = pages.find((pg) => pg.text && pg.text.includes(spec.bannerName.replace(/\[.*?\]\s*/, "").slice(0, 6))) || pages[0];
+        return `<img src="${matched.dataUrl}" alt="${escapeHtml(spec.bannerName)}" class="w-full h-40 object-contain bg-white rounded-xl border border-slate-700" />`;
+      }
+
+      const bgGradient =
+        p === "YES24"
+          ? "from-blue-900 to-indigo-800"
+          : p === "알라딘"
+          ? "from-pink-700 to-rose-700"
+          : "from-emerald-800 to-teal-800";
+
+      return `
+        <div class="w-full rounded-xl bg-gradient-to-r ${bgGradient} p-4 text-white border border-white/15 shadow-inner flex items-center gap-3">
+          <div class="w-12 h-16 rounded-lg bg-white/15 border border-white/25 flex items-center justify-center text-xl shrink-0">
+            📕
+          </div>
+          <div class="min-w-0 flex-1 space-y-1">
+            <div class="text-[10px] uppercase tracking-wider text-white/75 font-bold">${escapeHtml(p)} 배너 시안 예시</div>
+            <div class="text-sm font-extrabold leading-snug truncate">메인 COPY (${escapeHtml(spec.mainLimit)})</div>
+            ${
+              spec.copyCount >= 2
+                ? `<div class="text-xs text-white/85 truncate">서브 COPY (${escapeHtml(spec.subLimit)})</div>`
+                : ""
+            }
+          </div>
+        </div>
+      `;
+    }
+
+    function showHoverPreview(e, btn) {
+      const platform = btn.getAttribute("data-platform");
+      const bannerName = btn.getAttribute("data-banner");
+      const spec = findBannerSpec(platform, bannerName);
+      const popup = document.getElementById("hoverPreview");
+      if (!popup) return;
+
+      document.getElementById("previewCardContainer").innerHTML = buildVisualMockupHtml(platform, spec);
+      document.getElementById("previewTitle").textContent = spec.bannerName;
+      document.getElementById("previewCopyBadge").textContent = spec.copyCount >= 2 ? "2 COPY" : "1 COPY";
+      document.getElementById("previewCharRule").textContent =
+        spec.copyCount >= 2
+          ? `메인: ${spec.mainLimit} / 서브: ${spec.subLimit} (${spec.countSpaces ? "공백포함" : "공백제외"})`
+          : `카피 제한: ${spec.mainLimit} (${spec.countSpaces ? "공백포함" : "공백제외"})`;
+      document.getElementById("previewSpecNote").textContent = spec.note;
+
+      popup.classList.remove("hidden");
+      positionHoverPreview(e);
+    }
+
+    function positionHoverPreview(e) {
+      const popup = document.getElementById("hoverPreview");
+      if (!popup || popup.classList.contains("hidden")) return;
+      const offset = 16;
+      let left = e.clientX + offset;
+      let top = e.clientY + offset;
+      const rect = popup.getBoundingClientRect();
+      if (left + rect.width > window.innerWidth - 12) {
+        left = Math.max(12, e.clientX - rect.width - offset);
+      }
+      if (top + rect.height > window.innerHeight - 12) {
+        top = Math.max(12, e.clientY - rect.height - offset);
+      }
+      popup.style.left = `${left}px`;
+      popup.style.top = `${top}px`;
+    }
+
+    function hideHoverPreview() {
+      const popup = document.getElementById("hoverPreview");
+      if (popup) popup.classList.add("hidden");
+    }
+
+    function openBannerDetailViewer(btn) {
+      const platform = normalizePlatformKey(btn.getAttribute("data-platform"));
+      const bannerName = btn.getAttribute("data-banner");
+      const spec = findBannerSpec(platform, bannerName);
+      const modal = document.getElementById("pdfPageViewerModal");
+      const pages = state.pdfPages[platform] || [];
+
+      state.viewer.platform = platform;
+      state.viewer.pageIdx = 0;
+
+      document.getElementById("pdfViewerTitle").textContent = `[${platform}] ${spec.bannerName}`;
+      document.getElementById("pdfViewerSubtitle").textContent =
+        spec.copyCount >= 2
+          ? `메인 ${spec.mainLimit} / 서브 ${spec.subLimit} · ${spec.note}`
+          : `메인 ${spec.mainLimit} · ${spec.note}`;
+
+      renderViewerPage();
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function renderViewerPage() {
+      const pages = state.pdfPages[state.viewer.platform] || [];
+      const bodyEl = document.getElementById("pdfViewerBody");
+      const indicatorEl = document.getElementById("pdfPageIndicator");
+
+      if (pages.length === 0) {
+        indicatorEl.textContent = "기본 규격";
+        bodyEl.innerHTML = `
+          <div class="w-full max-w-lg bg-white rounded-2xl border border-slate-200 p-6 space-y-4 text-center shadow-xs">
+            <img src="${getPlatformLogoDataUri(state.viewer.platform)}" alt="${state.viewer.platform}" class="h-7 mx-auto" />
+            <h4 class="text-base font-extrabold text-slate-900">${escapeHtml(document.getElementById("pdfViewerTitle").textContent)}</h4>
+            <p class="text-xs sm:text-sm text-slate-600">${escapeHtml(document.getElementById("pdfViewerSubtitle").textContent)}</p>
+            <p class="text-[11px] text-slate-400">관리자 페이지(?page=admin)에서 해당 서점의 최신 가이드 PDF를 업로드하면 실제 가이드 페이지 시안이 여기에 표시됩니다.</p>
+          </div>
+        `;
+        return;
+      }
+
+      const idx = Math.max(0, Math.min(state.viewer.pageIdx, pages.length - 1));
+      state.viewer.pageIdx = idx;
+      indicatorEl.textContent = `p.${idx + 1} / ${pages.length}`;
+      bodyEl.innerHTML = `<img src="${pages[idx].dataUrl}" alt="PDF Page ${idx + 1}" class="max-w-full rounded-xl shadow border border-slate-200 bg-white" />`;
+    }
+
+    // =========================================================================
+    // [7] 배너 COPY 규격표 모달 (YES24 / 알라딘 탭 전환)
+    // =========================================================================
+    function setActiveSpecTab(tabName) {
+      state.activeSpecTab = tabName;
+      const yesBtn = document.getElementById("tabSpecYes24");
+      const aladinBtn = document.getElementById("tabSpecAladin");
+      const yesLogo = document.getElementById("tabLogoYes24");
+      const aladinLogo = document.getElementById("tabLogoAladin");
+
+      if (tabName === "YES24") {
+        yesBtn.className = "px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-blue-900 text-white shadow-xs transition cursor-pointer flex items-center gap-2";
+        aladinBtn.className = "px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-white text-slate-700 border border-slate-300 hover:bg-slate-100 transition cursor-pointer flex items-center gap-2";
+        if (yesLogo) yesLogo.classList.add("brightness-0", "invert");
+        if (aladinLogo) aladinLogo.classList.remove("brightness-0", "invert");
+      } else {
+        aladinBtn.className = "px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-pink-700 text-white shadow-xs transition cursor-pointer flex items-center gap-2";
+        yesBtn.className = "px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-white text-slate-700 border border-slate-300 hover:bg-slate-100 transition cursor-pointer flex items-center gap-2";
+        if (aladinLogo) aladinLogo.classList.add("brightness-0", "invert");
+        if (yesLogo) yesLogo.classList.remove("brightness-0", "invert");
+      }
+      renderSpecTable();
+    }
+
+    function renderSpecTable() {
+      const tbody = document.getElementById("specTableBody");
+      if (!tbody) return;
+      const q = state.specSearchQuery.trim().toLowerCase();
+
+      const yesCount = state.specs.filter((s) => s.platform === "YES24").length;
+      const aladinCount = state.specs.filter((s) => s.platform === "알라딘").length;
+      const ycEl = document.getElementById("tabCountYes24");
+      const acEl = document.getElementById("tabCountAladin");
+      if (ycEl) ycEl.textContent = `(${yesCount})`;
+      if (acEl) acEl.textContent = `(${aladinCount})`;
+
+      const filtered = state.specs.filter((s) => {
+        if (s.platform !== state.activeSpecTab) return false;
+        if (!q) return true;
+        return (
+          s.section.toLowerCase().includes(q) ||
+          s.bannerName.toLowerCase().includes(q) ||
+          s.mainLimit.toLowerCase().includes(q) ||
+          s.subLimit.toLowerCase().includes(q) ||
+          s.note.toLowerCase().includes(q)
+        );
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-400">검색 조건에 일치하는 배너 규격이 없습니다.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered
+        .map(
+          (s) => `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2.5 px-3.5 text-slate-500 whitespace-nowrap font-medium">${escapeHtml(s.section)}</td>
+            <td class="py-2.5 px-3.5 font-bold text-slate-900">${escapeHtml(s.bannerName)}</td>
+            <td class="py-2.5 px-3.5 text-center whitespace-nowrap">
+              <span class="px-2 py-0.5 rounded-md text-[11px] font-bold ${
+                s.copyCount >= 2 ? "bg-indigo-50 text-indigo-700" : "bg-slate-100 text-slate-700"
+              }">
+                ${s.copyCount} COPY
+              </span>
+            </td>
+            <td class="py-2.5 px-3.5 font-semibold text-blue-800 whitespace-nowrap">${escapeHtml(s.mainLimit)}</td>
+            <td class="py-2.5 px-3.5 font-semibold text-slate-700 whitespace-nowrap">${escapeHtml(s.subLimit)}</td>
+            <td class="py-2.5 px-3.5 text-slate-600">${escapeHtml(s.note)}</td>
+          </tr>
+        `
+        )
+        .join("");
+    }
+
+    function openSpecModal(defaultTab = "YES24") {
+      const modal = document.getElementById("specTableModal");
+      setActiveSpecTab(defaultTab);
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    // =========================================================================
+    // [9] 관리자 모드 PDF 업로드 및 Banner_Master 동기화
+    // =========================================================================
+    async function handlePdfUpload(platform, file) {
+      if (!file) return;
+      const progressBox = document.getElementById("pdfParseProgressBox");
+      const statusText = document.getElementById("pdfParseStatusText");
+      const percentText = document.getElementById("pdfParsePercentText");
+      const progressBar = document.getElementById("pdfParseProgressBar");
+
+      progressBox.classList.remove("hidden");
+      statusText.textContent = `[${platform}] PDF 파일을 분석하고 있습니다...`;
+      percentText.textContent = "10%";
+      progressBar.style.width = "10%";
+
+      try {
+        if (typeof pdfjsLib === "undefined") {
+          throw new Error("PDF.js 라이브러리가 로드되지 않았습니다.");
+        }
+        pdfjsLib.GlobalWorkerOptions.workerSrc =
+          "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
+        const arrayBuffer = await file.arrayBuffer();
+        const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+        const extractedPages = [];
+
+        for (let p = 1; p <= pdf.numPages; p++) {
+          const pct = Math.round((p / pdf.numPages) * 85);
+          percentText.textContent = `${pct}%`;
+          progressBar.style.width = `${pct}%`;
+
+          const page = await pdf.getPage(p);
+          const textContent = await page.getTextContent();
+          const pageText = textContent.items.map((it) => it.str).join(" ");
+
+          const viewport = page.getViewport({ scale: 1.1 });
+          const canvas = document.createElement("canvas");
+          canvas.width = viewport.width;
+          canvas.height = viewport.height;
+          const ctx = canvas.getContext("2d");
+          await page.render({ canvasContext: ctx, viewport }).promise;
+
+          extractedPages.push({
+            pageNum: p,
+            text: pageText,
+            dataUrl: canvas.toDataURL("image/jpeg", 0.78)
+          });
+        }
+
+        state.pdfPages[platform] = extractedPages;
+
+        // 해당 플랫폼 규격을 Banner_Master 시트에 동기화
+        const targetSpecs = state.specs.filter((s) => s.platform === platform);
+        const syncRes = await fetch(SCRIPT_URL.trim(), {
+          method: "POST",
+          mode: "cors",
+          redirect: "follow",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            action: "syncBannerMaster",
+            platform,
+            rows: targetSpecs
+          })
+        });
+        const syncData = await syncRes.json();
+
+        percentText.textContent = "100%";
+        progressBar.style.width = "100%";
+        statusText.textContent = `[${platform}] 총 ${pdf.numPages}페이지 분석 및 시트 동기화 완료!`;
+
+        const badgeEl =
+          platform === "YES24"
+            ? document.getElementById("yes24PdfStatus")
+            : platform === "알라딘"
+            ? document.getElementById("aladinPdfStatus")
+            : document.getElementById("kyoboPdfStatus");
+        if (badgeEl) {
+          badgeEl.textContent = `업로드 완료 (${pdf.numPages}p)`;
+          badgeEl.className = "text-[11px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800";
+        }
+
+        const diffBox = document.getElementById("pdfDiffResultBox");
+        const diffList = document.getElementById("pdfDiffList");
+        diffBox.classList.remove("hidden");
+        diffList.innerHTML = `
+          <div class="p-3 flex items-center justify-between">
+            <span class="font-bold text-slate-800">[${escapeHtml(platform)}] ${escapeHtml(file.name)} (${pdf.numPages}페이지 시안 추출 완료)</span>
+            <span class="text-emerald-700 font-bold">Banner_Master ${syncData.count || targetSpecs.length}건 반영</span>
+          </div>
+        `;
+        renderApp();
+        showToast(`✅ [${platform}] 가이드 PDF 반영 및 구글시트 동기화가 완료되었습니다.`);
+      } catch (err) {
+        console.error("PDF parse error:", err);
+        statusText.textContent = `오류: ${err.message}`;
+        showToast(`⚠️ PDF 처리 오류: ${err.message}`, true);
+      }
+    }
+
+    // =========================================================================
+    // [10] 앱 초기화
+    // =========================================================================
+    function initApp() {
+      // 광고 기간 표시
+      const weekDateEl = document.getElementById("weekDateText");
+      if (weekDateEl) {
+        weekDateEl.textContent = state.weekInfo.displayText;
+      }
+
+      // 서점 로고 세팅
+      const logoPairs = [
+        ["uploadLogoYes24", "YES24"],
+        ["uploadLogoAladin", "알라딘"],
+        ["uploadLogoKyobo", "교보문고"],
+        ["tabLogoYes24", "YES24"],
+        ["tabLogoAladin", "알라딘"]
+      ];
+      logoPairs.forEach(([id, plat]) => {
+        const el = document.getElementById(id);
+        if (el) el.src = getPlatformLogoDataUri(plat);
+      });
+
+      // 관리자 모드 여부 체크 (?page=admin 또는 #admin)
+      const params = new URLSearchParams(window.location.search);
+      const isAdmin = params.get("page") === "admin" || window.location.hash === "#admin";
+      state.isAdmin = isAdmin;
+      if (isAdmin) {
+        document.getElementById("adminPortalSection")?.classList.remove("hidden");
+        const roleBadge = document.getElementById("modeRoleBadge");
+        if (roleBadge) {
+          roleBadge.classList.remove("hidden");
+          roleBadge.classList.add("inline-flex");
+        }
+      }
+
+      // 상단 버튼 및 모달 이벤트
+      document.getElementById("openYesSpecBtn")?.addEventListener("click", () => openSpecModal("YES24"));
+      document.getElementById("openAladinSpecBtn")?.addEventListener("click", () => openSpecModal("알라딘"));
+      document.getElementById("closeSpecModalBtn")?.addEventListener("click", () => {
+        const m = document.getElementById("specTableModal");
+        m.classList.add("hidden");
+        m.classList.remove("flex");
+      });
+      document.getElementById("tabSpecYes24")?.addEventListener("click", () => setActiveSpecTab("YES24"));
+      document.getElementById("tabSpecAladin")?.addEventListener("click", () => setActiveSpecTab("알라딘"));
+      document.getElementById("specSearchInput")?.addEventListener("input", (e) => {
+        state.specSearchQuery = e.target.value;
+        renderSpecTable();
+      });
+
+      // PDF 뷰어 모달 컨트롤
+      document.getElementById("closePdfViewerBtn")?.addEventListener("click", () => {
+        const m = document.getElementById("pdfPageViewerModal");
+        m.classList.add("hidden");
+        m.classList.remove("flex");
+      });
+      document.getElementById("pdfPrevPageBtn")?.addEventListener("click", () => {
+        state.viewer.pageIdx = Math.max(0, state.viewer.pageIdx - 1);
+        renderViewerPage();
+      });
+      document.getElementById("pdfNextPageBtn")?.addEventListener("click", () => {
+        state.viewer.pageIdx += 1;
+        renderViewerPage();
+      });
+
+      // 관리자 PDF 업로드 입력
+      document.getElementById("yes24PdfInput")?.addEventListener("change", (e) => handlePdfUpload("YES24", e.target.files[0]));
+      document.getElementById("aladinPdfInput")?.addEventListener("change", (e) => handlePdfUpload("알라딘", e.target.files[0]));
+      document.getElementById("kyoboPdfInput")?.addEventListener("change", (e) => handlePdfUpload("교보문고", e.target.files[0]));
+
+      // 구글시트 실시간 데이터 로드
+      loadSheetData();
+    }
+
+    window.addEventListener("DOMContentLoaded", initApp);
+  </script>
+</body>
+</html>
