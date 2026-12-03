@@ -1624,26 +1624,53 @@
     // =========================================================================
     // [8] 관리자 PDF 업로드 및 배너 샘플 이미지 자동 크롭
     // =========================================================================
-    function extractBannerSampleCrop(sourceCanvas) {
+    async function detectGuideCutoffRatio(page) {
+      try {
+        const viewport = page.getViewport({ scale: 1.0 });
+        const pageHeight = viewport.height || 1;
+        const textContent = await page.getTextContent();
+        let cutoffRatio = 0.56;
+
+        for (const item of textContent.items || []) {
+          const str = String(item.str || "").trim();
+          if (!str) continue;
+          // PDF.js transform[5]는 하단 기준 Y좌표이므로 상단 기준 비율로 변환
+          const yFromTop = pageHeight - (item.transform ? item.transform[5] : 0);
+          const ratio = yFromTop / pageHeight;
+
+          // 페이지 중간(32% ~ 78%)에 위치한 '가이드' / '제작 가이드' / '소재 규격' 헤더를 하단 경계로 감지
+          if (
+            ratio >= 0.32 &&
+            ratio <= 0.78 &&
+            (/^(가이드|제작\s*가이드|소재\s*가이드|배너\s*가이드|카피\s*가이드|규격\s*안내|유의사항)/.test(str) ||
+              /(제작\s*가이드|소재\s*규격|카피\s*규격)/.test(str))
+          ) {
+            cutoffRatio = Math.min(cutoffRatio, Math.max(0.32, ratio - 0.025));
+          }
+        }
+        return cutoffRatio;
+      } catch (e) {
+        return 0.52;
+      }
+    }
+
+    function extractBannerSampleCrop(sourceCanvas, guideCutoffRatio = 0.52) {
       try {
         const w = sourceCanvas.width;
         const h = sourceCanvas.height;
         const ctx = sourceCanvas.getContext("2d");
 
-        // 세부 배너 제작 가이드 페이지 구조:
-        // 최상단 타이틀바(약 11%) 아래 ~ 하단 텍스트 가이드 표(약 58% 이후) 이전의
-        // 상단 샘플 시안 영역(11% ~ 58%)만 집중적으로 탐색하여 하단 텍스트 가이드를 배제
+        // 상단 타이틀바(약 11%) 아래 ~ 하단 '가이드' 섹션 직전(guideCutoffRatio)까지만 탐색
         const startY = Math.floor(h * 0.11);
-        const endY = Math.floor(h * 0.58);
+        const endY = Math.floor(h * Math.min(0.56, Math.max(0.32, guideCutoffRatio)));
         const startX = Math.floor(w * 0.05);
         const endX = Math.floor(w * 0.95);
 
         const bw = endX - startX;
-        const bh = endY - startY;
+        const bh = Math.max(40, endY - startY);
         const imgData = ctx.getImageData(startX, startY, bw, bh);
         const data = imgData.data;
 
-        // 행(row)별 시각 요소(비백색 픽셀) 밀도를 계산해 하단 텍스트 표와 분리
         let minX = bw, minY = bh, maxX = 0, maxY = 0, hits = 0;
         for (let y = 0; y < bh; y += 2) {
           let rowHits = 0;
@@ -1659,7 +1686,6 @@
               if (x > rowMaxX) rowMaxX = x;
             }
           }
-          // 의미 있는 배너 시안/캡처가 존재하는 행만 경계에 포함
           if (rowHits >= 8) {
             hits += rowHits;
             if (rowMinX < minX) minX = rowMinX;
@@ -1669,26 +1695,25 @@
           }
         }
 
-        // 상단 영역에서 시안 경계를 충분히 찾지 못한 경우 상단 11%~56% 전체 영역을 고해상도로 크롭
-        if (hits < 120 || maxX - minX < 100 || maxY - minY < 60) {
-          const fallbackY = Math.floor(h * 0.11);
-          const fallbackH = Math.floor(h * 0.45);
+        // 경계 탐지 실패 시에도 하단 '가이드' 시작점(endY) 위쪽까지만 잘라냄
+        if (hits < 120 || maxX - minX < 100 || maxY - minY < 50) {
+          const fallbackH = Math.max(80, endY - startY);
           const fbCanvas = document.createElement("canvas");
           fbCanvas.width = w;
           fbCanvas.height = fallbackH;
           const fbCtx = fbCanvas.getContext("2d");
           fbCtx.imageSmoothingEnabled = true;
           fbCtx.imageSmoothingQuality = "high";
-          fbCtx.drawImage(sourceCanvas, 0, fallbackY, w, fallbackH, 0, 0, w, fallbackH);
+          fbCtx.drawImage(sourceCanvas, 0, startY, w, fallbackH, 0, 0, w, fallbackH);
           return fbCanvas.toDataURL("image/png");
         }
 
         const padX = 20;
-        const padY = 16;
+        const padY = 14;
         const cropX = Math.max(0, startX + minX - padX);
         const cropY = Math.max(0, startY + minY - padY);
         const cropW = Math.min(w - cropX, maxX - minX + padX * 2);
-        const cropH = Math.min(endY - cropY, maxY - minY + padY * 2);
+        const cropH = Math.max(50, Math.min(endY - cropY, maxY - minY + padY * 2));
 
         const outCanvas = document.createElement("canvas");
         outCanvas.width = cropW;
@@ -1698,7 +1723,6 @@
         outCtx.imageSmoothingQuality = "high";
         outCtx.drawImage(sourceCanvas, cropX, cropY, cropW, cropH, 0, 0, cropW, cropH);
 
-        // 해상도 저하 방지를 위해 무손실 PNG 포맷으로 출력
         return outCanvas.toDataURL("image/png");
       } catch (e) {
         return sourceCanvas.toDataURL("image/png");
@@ -1746,6 +1770,9 @@
             continue;
           }
 
+          // 하단 '가이드' 텍스트 시작 위치를 감지해 그 위쪽까지만 상단 샘플 이미지로 크롭
+          const guideCutoffRatio = await detectGuideCutoffRatio(page);
+
           // 글자와 배너 시안이 깨지지 않도록 고해상도(scale: 2.0)로 렌더링
           const viewport = page.getViewport({ scale: 2.0 });
           const canvas = document.createElement("canvas");
@@ -1757,7 +1784,7 @@
           await page.render({ canvasContext: ctx, viewport }).promise;
 
           const fullImage = canvas.toDataURL("image/jpeg", 0.9);
-          const cropImage = extractBannerSampleCrop(canvas);
+          const cropImage = extractBannerSampleCrop(canvas, guideCutoffRatio);
 
           detailPages.push({
             pageNum: p,
