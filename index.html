@@ -358,7 +358,10 @@
     const urlParams = new URLSearchParams(window.location.search);
     const IS_ADMIN = urlParams.get("page") === "admin";
     const URL_BOOK = (urlParams.get("book") || "").trim();
-    const URL_KEY = (urlParams.get("k") || urlParams.get("key") || "").trim();
+    const rawBareKey = Array.from(urlParams.keys()).find(
+      (key) => !["page", "week", "book", "k", "key", "token", "isAdmin"].includes(key) && urlParams.get(key) === ""
+    ) || "";
+    const URL_KEY = (urlParams.get("k") || urlParams.get("key") || rawBareKey).trim();
     let CURRENT_WEEK = (urlParams.get("week") || "").trim();
 
     let BANNER_ITEMS = [];
@@ -1283,10 +1286,11 @@
           return;
         }
 
-        const baseUrl = window.location.origin + window.location.pathname;
+        const cleanPath = window.location.pathname.replace(/\/index\.html$/i, "");
+        const baseUrl = window.location.origin + (cleanPath || "/");
         listEl.innerHTML = tokens
           .map((t) => {
-            const shortUrl = `${baseUrl}?k=${encodeURIComponent(t.token)}`;
+            const shortUrl = `${baseUrl}?${encodeURIComponent(t.token)}`;
             return `
               <div class="bg-white border border-slate-200 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                 <div class="min-w-0 flex-1">
