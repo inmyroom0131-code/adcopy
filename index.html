@@ -1842,7 +1842,13 @@
         state.pdfPages[key] = detailPages;
         savePdfPagesToStorage();
 
-        statusText.textContent = `[${key}] 분석 완료! 패키지·종합 가이드 ${skippedOverviewCount}p 제외 후 세부 제작 가이드 ${detailPages.length}p 반영됨`;
+        // 구글 스프레드시트(PDF_Assets)에도 추출된 이미지 동기화 (다른 PC·일반 index.html에서도 즉시 표시)
+        statusText.textContent = `[${key}] 추출된 PDF 이미지를 구글시트(PDF_Assets)에 동기화하는 중...`;
+        const syncedToSheet = await syncPdfPagesToSheet(key, detailPages);
+
+        statusText.textContent = syncedToSheet
+          ? `[${key}] 완료! 패키지·종합 가이드 ${skippedOverviewCount}p 제외 후 세부 제작 가이드 ${detailPages.length}p 추출 및 구글시트 동기화됨`
+          : `[${key}] 브라우저 저장 완료 (구글시트 동기화를 위해 Code.gs 업데이트가 필요할 수 있습니다)`;
         percentText.textContent = "100%";
         progressBar.style.width = "100%";
 
@@ -1851,6 +1857,13 @@
 
         const diffBox = document.getElementById("pdfDiffResultBox");
         const diffList = document.getElementById("pdfDiffList");
+        const sheetSyncBadge = document.getElementById("sheetSyncBadge");
+        if (sheetSyncBadge) {
+          sheetSyncBadge.textContent = syncedToSheet ? "PDF_Assets 구글시트 동기화됨" : "로컬 브라우저 저장됨";
+          sheetSyncBadge.className = syncedToSheet
+            ? "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-700 text-white"
+            : "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-600 text-white";
+        }
         diffBox.classList.remove("hidden");
         diffList.innerHTML = detailPages
           .map(
@@ -1863,10 +1876,137 @@
           )
           .join("");
 
-        showToast(`✅ ${key} 세부 제작 가이드 ${detailPages.length}p 추출 완료 (패키지·종합 페이지 ${skippedOverviewCount}p 제외)`);
+        showToast(
+          syncedToSheet
+            ? `✅ ${key} 세부 제작 가이드 ${detailPages.length}p 추출 및 구글시트 동기화 완료! (일반 index.html에서도 바로 표시됩니다)`
+            : `✅ ${key} 세부 제작 가이드 ${detailPages.length}p 추출 완료 (구글시트 동기화 확인 필요)`
+        );
       } catch (err) {
         console.error("PDF parse error:", err);
         showToast(`⚠️ PDF 분석 오류: ${err.message}`, true);
+      }
+    }
+
+    // =========================================================================
+    // [8-1] 구글 스프레드시트(PDF_Assets)와 추출된 PDF 이미지 양방향 동기화
+    // =========================================================================
+    function compressImageForSheet(dataUrl, maxWidth = 1050, quality = 0.82) {
+      return new Promise((resolve) => {
+        if (!dataUrl) return resolve("");
+        // 이미 42,000자 이하라면 원본 그대로 유지
+        if (dataUrl.length <= 42000) return resolve(dataUrl);
+
+        const img = new Image();
+        img.onload = () => {
+          let w = img.naturalWidth || maxWidth;
+          let h = img.naturalHeight || 600;
+          if (w > maxWidth) {
+            h = Math.round((h * maxWidth) / w);
+            w = maxWidth;
+          }
+          const canvas = document.createElement("canvas");
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext("2d");
+          ctx.fillStyle = "#FFFFFF";
+          ctx.fillRect(0, 0, w, h);
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = "high";
+          ctx.drawImage(img, 0, 0, w, h);
+
+          // 구글 시트 셀 50,000자 한도 이내로 안전하게 맞춤
+          let q = quality;
+          let out = canvas.toDataURL("image/jpeg", q);
+          while (out.length > 46000 && q > 0.45) {
+            q -= 0.1;
+            out = canvas.toDataURL("image/jpeg", q);
+          }
+          if (out.length > 46000) {
+            const smallCanvas = document.createElement("canvas");
+            smallCanvas.width = Math.round(w * 0.72);
+            smallCanvas.height = Math.round(h * 0.72);
+            const sCtx = smallCanvas.getContext("2d");
+            sCtx.fillStyle = "#FFFFFF";
+            sCtx.fillRect(0, 0, smallCanvas.width, smallCanvas.height);
+            sCtx.drawImage(canvas, 0, 0, smallCanvas.width, smallCanvas.height);
+            out = smallCanvas.toDataURL("image/jpeg", 0.72);
+          }
+          resolve(out);
+        };
+        img.onerror = () => resolve("");
+        img.src = dataUrl;
+      });
+    }
+
+    async function syncPdfPagesToSheet(platformKey, detailPages) {
+      try {
+        const serializedPages = [];
+        for (const pg of detailPages) {
+          const primaryImg =
+            platformKey === "알라딘"
+              ? await compressImageForSheet(pg.fullImage, 1100, 0.84)
+              : await compressImageForSheet(pg.cropImage || pg.fullImage, 980, 0.84);
+          const secondaryImg =
+            platformKey === "알라딘"
+              ? ""
+              : await compressImageForSheet(pg.fullImage, 850, 0.72);
+
+          serializedPages.push({
+            pageNum: pg.pageNum,
+            text: String(pg.text || "").slice(0, 1200),
+            cropImage: platformKey === "알라딘" ? "" : primaryImg,
+            fullImage: platformKey === "알라딘" ? primaryImg : secondaryImg
+          });
+        }
+
+        const res = await fetch(SCRIPT_URL.trim(), {
+          method: "POST",
+          mode: "cors",
+          redirect: "follow",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            action: "savePdfAssets",
+            platform: platformKey,
+            pages: serializedPages
+          })
+        });
+        const data = await res.json();
+        return Boolean(data && data.success);
+      } catch (e) {
+        console.warn("PDF_Assets 시트 동기화 실패:", e);
+        return false;
+      }
+    }
+
+    async function loadPdfPagesFromSheet() {
+      try {
+        const url = `${SCRIPT_URL.trim()}?action=getPdfAssets&_t=${Date.now()}`;
+        const res = await fetch(url, { method: "GET", mode: "cors", redirect: "follow" });
+        const data = await res.json();
+        if (!data || !data.success || !data.pdfPages) return;
+
+        let updated = false;
+        ["YES24", "알라딘", "교보문고"].forEach((key) => {
+          const remotePages = data.pdfPages[key];
+          if (Array.isArray(remotePages) && remotePages.length > 0) {
+            state.pdfPages[key] = remotePages.map((pg) => ({
+              pageNum: Number(pg.pageNum || 1),
+              text: String(pg.text || ""),
+              cropImage: String(pg.cropImage || ""),
+              fullImage: String(pg.fullImage || pg.cropImage || ""),
+              isOverview: false
+            }));
+            updated = true;
+          }
+        });
+
+        if (updated) {
+          savePdfPagesToStorage();
+          updateAdminPdfBadges();
+          renderApp();
+        }
+      } catch (e) {
+        console.warn("PDF_Assets 로드 건너뜀:", e);
       }
     }
 
@@ -1967,8 +2107,9 @@
       document.getElementById("aladinPdfInput")?.addEventListener("change", (e) => handlePdfUpload("알라딘", e.target.files?.[0]));
       document.getElementById("kyoboPdfInput")?.addEventListener("change", (e) => handlePdfUpload("교보문고", e.target.files?.[0]));
 
-      // 구글 스프레드시트 데이터 로드 시작
+      // 구글 스프레드시트 데이터 및 공유된 PDF 샘플 이미지 로드 시작
       loadSheetData();
+      loadPdfPagesFromSheet();
     }
 
     if (document.readyState === "loading") {
