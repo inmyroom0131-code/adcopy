@@ -786,8 +786,8 @@
         spec
       );
 
-      const sheetCount = Number(row.copyCount || 0);
-      const isTwoCopy = sheetCount >= 2 || Number(spec.copyCount || 1) >= 2;
+      // 시트의 COPY_COUNT 입력값 없이 플랫폼 + 배너명 규격만으로 1 COPY / 2 COPY 및 1줄 / 2줄 자동 판별
+      const isTwoCopy = Number(spec.copyCount || 1) >= 2 && Number(spec.subMax || 0) > 0;
       const isTwoLineMain = mainLines >= 2;
       const isTwoLineSub = subLines >= 2;
 
