@@ -78,15 +78,22 @@
 
     <!-- 관리자 전용 패널 (?page=admin 접속 시 자동 표시) -->
     <section id="adminPanel" class="hidden bg-white rounded-2xl border-2 border-indigo-200 shadow-md p-5 sm:p-6 space-y-5">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-4">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-slate-200 pb-4">
         <div>
           <span class="inline-block px-2.5 py-0.5 rounded-md text-xs font-extrabold bg-indigo-100 text-indigo-800 mb-1">
             ADMIN MODE
           </span>
           <h2 class="text-lg sm:text-xl font-black text-slate-900">관리자 제어판 · 주간 도서별 전용 URL 및 가이드 PDF 관리</h2>
         </div>
-        <div class="flex items-center gap-2">
-          <label for="adminWeekSelect" class="text-xs font-bold text-slate-600">시트 탭:</label>
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onclick="openSpecModal('교보문고')"
+            class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-300 transition cursor-pointer"
+          >
+            📋 교보문고 COPY 가이드
+          </button>
+          <label for="adminWeekSelect" class="text-xs font-bold text-slate-600 ml-1">시트 탭:</label>
           <select
             id="adminWeekSelect"
             class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs sm:text-sm font-bold text-slate-800 bg-slate-50 focus:outline-none focus:border-indigo-600"
