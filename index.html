@@ -1236,14 +1236,25 @@
                     ${mainLen}${spec.mainMax > 0 ? ` / ${spec.mainMax}자` : "자"} (${mainSpaceLabel})
                   </span>
                 </div>
-                <input
-                  type="text"
-                  class="main-copy-input w-full px-4 py-3.5 rounded-xl border ${
-                    mainOver ? "border-rose-400 bg-rose-50/40" : "border-slate-300 bg-white"
-                  } text-base text-slate-900 font-medium focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
-                  placeholder="여기에 COPY를 입력해주세요"
-                  value="${escapeHtml(row.mainCopy)}"
-                />
+                ${
+                  isTwoLineMain
+                    ? `<textarea
+                        rows="2"
+                        maxlength="200"
+                        class="main-copy-input w-full px-4 py-3 rounded-xl border ${
+                          mainOver ? "border-rose-400 bg-rose-50/40" : "border-slate-300 bg-white"
+                        } text-base text-slate-900 font-medium leading-relaxed resize-none focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+                        placeholder="여기에 COPY를 입력해주세요 (최대 2줄까지 Enter로 줄바꿈 가능)"
+                      >${escapeHtml(row.mainCopy)}</textarea>`
+                    : `<input
+                        type="text"
+                        class="main-copy-input w-full px-4 py-3.5 rounded-xl border ${
+                          mainOver ? "border-rose-400 bg-rose-50/40" : "border-slate-300 bg-white"
+                        } text-base text-slate-900 font-medium focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+                        placeholder="여기에 COPY를 입력해주세요 (1줄 전용)"
+                        value="${escapeHtml(row.mainCopy)}"
+                      />`
+                }
               </div>
 
               ${
@@ -1276,14 +1287,25 @@
                       ${subLen}${spec.subMax > 0 ? ` / ${spec.subMax}자` : "자"} (${subSpaceLabel})
                     </span>
                   </div>
-                  <input
-                    type="text"
-                    class="sub-copy-input w-full px-4 py-3.5 rounded-xl border ${
-                      subOver ? "border-rose-400 bg-rose-50/40" : "border-slate-300 bg-white"
-                    } text-base text-slate-900 font-medium focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
-                    placeholder="여기에 COPY를 입력해주세요"
-                    value="${escapeHtml(row.subCopy)}"
-                  />
+                  ${
+                    isTwoLineSub
+                      ? `<textarea
+                          rows="2"
+                          maxlength="250"
+                          class="sub-copy-input w-full px-4 py-3 rounded-xl border ${
+                            subOver ? "border-rose-400 bg-rose-50/40" : "border-slate-300 bg-white"
+                          } text-base text-slate-900 font-medium leading-relaxed resize-none focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+                          placeholder="여기에 COPY를 입력해주세요 (최대 2줄까지 Enter로 줄바꿈 가능)"
+                        >${escapeHtml(row.subCopy)}</textarea>`
+                      : `<input
+                          type="text"
+                          class="sub-copy-input w-full px-4 py-3.5 rounded-xl border ${
+                            subOver ? "border-rose-400 bg-rose-50/40" : "border-slate-300 bg-white"
+                          } text-base text-slate-900 font-medium focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+                          placeholder="여기에 COPY를 입력해주세요 (1줄 전용)"
+                          value="${escapeHtml(row.subCopy)}"
+                        />`
+                  }
                 </div>
               `
                   : ""
@@ -1317,13 +1339,43 @@
 
         if (mainInput && mainCounter) {
           mainInput.addEventListener("input", () => {
+            if (mainInput.tagName === "TEXTAREA") {
+              const lines = mainInput.value.split(/\r?\n/);
+              if (lines.length > 2) {
+                mainInput.value = lines.slice(0, 2).join("\n");
+                showToast("⚠️ 메인 COPY는 최대 2줄까지만 입력할 수 있습니다.", true);
+              }
+            }
             const max = Number(mainCounter.getAttribute("data-max") || 0);
             const countSpaces = mainCounter.getAttribute("data-spaces") === "1";
             const len = countChars(mainInput.value, countSpaces);
             const over = max > 0 && len > max;
             mainCounter.textContent = `${len}${max > 0 ? ` / ${max}자` : "자"} (${countSpaces ? "공백포함" : "공백제외"})`;
             mainCounter.className = `main-counter font-bold ${over ? "text-rose-600" : "text-slate-600"}`;
-            mainInput.className = `main-copy-input w-full px-4 py-3 rounded-xl border ${
+            const isMulti = mainInput.tagName === "TEXTAREA";
+            mainInput.className = `main-copy-input w-full px-4 ${isMulti ? "py-3 leading-relaxed resize-none" : "py-3.5"} rounded-xl border ${
+              over ? "border-rose-400 bg-rose-50/40" : "border-slate-300 bg-white"
+            } text-base text-slate-900 font-medium focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100`;
+          });
+        }
+
+        if (subInput && subCounter) {
+          subInput.addEventListener("input", () => {
+            if (subInput.tagName === "TEXTAREA") {
+              const lines = subInput.value.split(/\r?\n/);
+              if (lines.length > 2) {
+                subInput.value = lines.slice(0, 2).join("\n");
+                showToast("⚠️ 서브 COPY는 최대 2줄까지만 입력할 수 있습니다.", true);
+              }
+            }
+            const max = Number(subCounter.getAttribute("data-max") || 0);
+            const countSpaces = subCounter.getAttribute("data-spaces") === "1";
+            const len = countChars(subInput.value, countSpaces);
+            const over = max > 0 && len > max;
+            subCounter.textContent = `${len}${max > 0 ? ` / ${max}자` : "자"} (${countSpaces ? "공백포함" : "공백제외"})`;
+            subCounter.className = `sub-counter font-bold ${over ? "text-rose-600" : "text-slate-600"}`;
+            const isMulti = subInput.tagName === "TEXTAREA";
+            subInput.className = `sub-copy-input w-full px-4 ${isMulti ? "py-3 leading-relaxed resize-none" : "py-3.5"} rounded-xl border ${
               over ? "border-rose-400 bg-rose-50/40" : "border-slate-300 bg-white"
             } text-base text-slate-900 font-medium focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100`;
           });
