@@ -3,27 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>도서 광고 COPY 등록 시스템</title>
+  <title>도서 광고 COPY 등록 시스템 VER.1.0</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
-  <style>
-    body {
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Pretendard", "Malgun Gothic", sans-serif;
-    }
-    .banner-trigger {
-      cursor: pointer;
-    }
-  </style>
 </head>
-<body class="bg-slate-100 text-slate-800 min-h-screen pb-20">
-
-  <!-- 최상단 헤더 -->
+<body class="bg-slate-100 text-slate-900 min-h-screen pb-20 antialiased">
+  <!-- 최상단 헤더: 1줄(사이트명 + 광고기간) / 2줄(각 서점 COPY 가이드 버튼 한 줄 배치) -->
   <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30 shadow-md">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-      <div class="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-3.5 space-y-3">
+      <!-- 1줄: 사이트명과 광고기간 -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div class="flex items-center gap-2.5 flex-wrap">
           <h1 class="text-lg sm:text-xl font-black tracking-tight text-white">
             도서 광고 COPY 등록 시스템
@@ -32,31 +21,32 @@
             VER.1.0
           </span>
         </div>
-        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-slate-800/90 border border-slate-700 text-xs sm:text-sm font-bold text-sky-300">
+        <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-800/90 border border-slate-700 text-xs sm:text-sm font-bold text-sky-300 self-start sm:self-auto">
           <span>🗓 광고기간:</span>
           <span id="adPeriodLabel">2026.12.07(월) ~ 12.13(일)</span>
         </div>
       </div>
 
-      <div class="flex items-center gap-2 flex-wrap">
+      <!-- 2줄: 각 광고 COPY 가이드 버튼 한 줄 배치 -->
+      <div class="flex items-center gap-2 overflow-x-auto pt-2.5 border-t border-slate-800/90">
         <button
           id="openYesSpecBtn"
           type="button"
-          class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-blue-950 hover:bg-blue-900 text-blue-200 border border-blue-700/70 transition cursor-pointer"
+          class="shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-blue-950 hover:bg-blue-900 text-blue-200 border border-blue-700/70 transition cursor-pointer"
         >
           📋 예스 배너 COPY가이드
         </button>
         <button
           id="openAladinSpecBtn"
           type="button"
-          class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-pink-950/90 hover:bg-pink-900 text-pink-200 border border-pink-700/70 transition cursor-pointer"
+          class="shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-pink-950/90 hover:bg-pink-900 text-pink-200 border border-pink-700/70 transition cursor-pointer"
         >
           📋 알라딘 COPY 가이드
         </button>
         <button
           id="openKyoboSpecBtn"
           type="button"
-          class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-emerald-950/90 hover:bg-emerald-900 text-emerald-200 border border-emerald-700/70 transition cursor-pointer"
+          class="shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-emerald-950/90 hover:bg-emerald-900 text-emerald-200 border border-emerald-700/70 transition cursor-pointer"
         >
           📋 교보문고 COPY 가이드
         </button>
@@ -78,26 +68,42 @@
 
     <!-- 관리자 전용 패널 (?page=admin 접속 시 자동 표시) -->
     <section id="adminPanel" class="hidden bg-white rounded-2xl border-2 border-indigo-200 shadow-md p-5 sm:p-6 space-y-5">
-      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-slate-200 pb-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-4">
         <div>
           <span class="inline-block px-2.5 py-0.5 rounded-md text-xs font-extrabold bg-indigo-100 text-indigo-800 mb-1">
             ADMIN MODE
           </span>
           <h2 class="text-lg sm:text-xl font-black text-slate-900">관리자 제어판 · 주간 도서별 전용 URL 및 가이드 PDF 관리</h2>
         </div>
-        <div class="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onclick="openSpecModal('교보문고')"
-            class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-300 transition cursor-pointer"
-          >
-            📋 교보문고 COPY 가이드
-          </button>
-          <label for="adminWeekSelect" class="text-xs font-bold text-slate-600 ml-1">시트 탭:</label>
+        <div class="flex items-center gap-2 shrink-0">
+          <label for="adminWeekSelect" class="text-xs font-bold text-slate-600">시트 탭:</label>
           <select
             id="adminWeekSelect"
             class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs sm:text-sm font-bold text-slate-800 bg-slate-50 focus:outline-none focus:border-indigo-600"
           ></select>
+        </div>
+      </div>
+
+      <!-- 구글 스프레드시트 Apps Script 웹앱 URL 연결 설정 -->
+      <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <label for="scriptUrlInput" class="text-xs font-extrabold text-slate-700">🔗 구글 Apps Script 웹앱 URL (배포 주소)</label>
+          <span id="scriptConnStatus" class="text-[11px] font-bold px-2 py-0.5 rounded bg-slate-200 text-slate-700">연결 확인 중...</span>
+        </div>
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input
+            id="scriptUrlInput"
+            type="text"
+            placeholder="https://script.google.com/macros/s/.../exec"
+            class="flex-1 px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-mono text-slate-800 focus:outline-none focus:border-indigo-600"
+          />
+          <button
+            id="saveScriptUrlBtn"
+            type="button"
+            class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer shrink-0"
+          >
+            URL 적용 및 재연결
+          </button>
         </div>
       </div>
 
@@ -294,7 +300,19 @@
     // =========================================================================
     // [1] 환경 설정 및 전역 상태
     // =========================================================================
-    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz-V2V38N5t1z1-F3vX_6o6Z3G6j-yK_N6f0J5x_k9v1A2s3D4f5G6h7J8k9L0/exec";
+    const DEFAULT_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz-V2V38N5t1z1-F3vX_6o6Z3G6j-yK_N6f0J5x_k9v1A2s3D4f5G6h7J8k9L0/exec";
+    function getScriptUrl() {
+      const fromParam = (new URLSearchParams(window.location.search).get("api") || "").trim();
+      if (fromParam) {
+        try { localStorage.setItem("bookAdScriptUrl", fromParam); } catch (e) {}
+        return fromParam;
+      }
+      try {
+        const saved = (localStorage.getItem("bookAdScriptUrl") || "").trim();
+        if (saved && saved.startsWith("https://script.google.com/")) return saved;
+      } catch (e) {}
+      return DEFAULT_SCRIPT_URL;
+    }
     const DEFAULT_PLACEHOLDER_COPY = "여기에 COPY를 입력해주세요";
 
     if (window.pdfjsLib) {
@@ -1066,7 +1084,7 @@
                 subCopy: cleanSub
               };
 
-              const res = await fetch(SCRIPT_URL.trim(), {
+              const res = await fetch(getScriptUrl(), {
                 method: "POST",
                 mode: "cors",
                 redirect: "follow",
@@ -1436,7 +1454,7 @@
 
         // 구글시트 PDF_Assets 탭에 1페이지씩 순차 동기화
         for (let i = 0; i < extractedPages.length; i++) {
-          await fetch(SCRIPT_URL.trim(), {
+          await fetch(getScriptUrl(), {
             method: "POST",
             mode: "cors",
             redirect: "follow",
@@ -1458,7 +1476,7 @@
 
     async function loadPdfPagesFromSheet() {
       try {
-        const url = `${SCRIPT_URL.trim()}?action=getPdfAssets&_t=${Date.now()}`;
+        const url = `${getScriptUrl()}?action=getPdfAssets&_t=${Date.now()}`;
         const res = await fetch(url, { method: "GET", mode: "cors", redirect: "follow" });
         const data = await res.json();
         if (!data || !data.success || !data.pdfPages) return 0;
@@ -1495,7 +1513,7 @@
       if (!container) return;
 
       try {
-        const url = `${SCRIPT_URL.trim()}?action=getWeekBookTokens&week=${encodeURIComponent(state.weekTab)}&_t=${Date.now()}`;
+        const url = `${getScriptUrl()}?action=getWeekBookTokens&week=${encodeURIComponent(state.weekTab)}&_t=${Date.now()}`;
         const res = await fetch(url, { method: "GET", mode: "cors", redirect: "follow" });
         const data = await res.json();
 
@@ -1544,7 +1562,7 @@
             const bTitle = btn.dataset.rotateBook;
             btn.disabled = true;
             try {
-              const res = await fetch(SCRIPT_URL.trim(), {
+              const res = await fetch(getScriptUrl(), {
                 method: "POST",
                 mode: "cors",
                 redirect: "follow",
@@ -1573,6 +1591,7 @@
     }
 
     async function loadSheetData() {
+      const connBadge = document.getElementById("scriptConnStatus");
       try {
         const query = new URLSearchParams({
           week: state.weekTab,
@@ -1581,12 +1600,23 @@
           isAdmin: state.isAdmin ? "1" : "0",
           _t: String(Date.now())
         });
-        const res = await fetch(`${SCRIPT_URL.trim()}?${query.toString()}`, {
+        const res = await fetch(`${getScriptUrl()}?${query.toString()}`, {
           method: "GET",
           mode: "cors",
           redirect: "follow"
         });
-        const data = await res.json();
+        const text = await res.text();
+        let data = null;
+        try {
+          data = JSON.parse(text);
+        } catch (parseErr) {
+          throw new Error("Apps Script 응답이 JSON이 아닙니다. 웹앱 배포 URL과 '모든 사용자(Anyone)' 액세스 권한을 확인해 주세요.");
+        }
+
+        if (connBadge) {
+          connBadge.textContent = "✅ 구글시트 정상 연결됨";
+          connBadge.className = "text-[11px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800";
+        }
 
         if (Array.isArray(data?.availableWeeks) && data.availableWeeks.length > 0) {
           state.availableWeeks = data.availableWeeks;
@@ -1616,6 +1646,10 @@
         state.items = Array.isArray(data.items) ? data.items : [];
         renderApp();
       } catch (err) {
+        if (connBadge) {
+          connBadge.textContent = "❌ 연결 오류";
+          connBadge.className = "text-[11px] font-bold px-2 py-0.5 rounded bg-rose-100 text-rose-800";
+        }
         showToast("구글 시트 연결 오류: " + err.message, true);
         state.items = [];
         renderApp();
@@ -1677,6 +1711,21 @@
       if (state.isAdmin) {
         const adminPanel = document.getElementById("adminPanel");
         if (adminPanel) adminPanel.classList.remove("hidden");
+
+        const scriptInput = document.getElementById("scriptUrlInput");
+        if (scriptInput) scriptInput.value = getScriptUrl();
+
+        document.getElementById("saveScriptUrlBtn")?.addEventListener("click", async () => {
+          const val = (scriptInput?.value || "").trim();
+          if (!val.startsWith("https://script.google.com/")) {
+            showToast("올바른 구글 Apps Script 웹앱 URL(https://script.google.com/...)을 입력해 주세요.", true);
+            return;
+          }
+          try { localStorage.setItem("bookAdScriptUrl", val); } catch (e) {}
+          showToast("🔗 새 웹앱 URL이 저장되었습니다. 데이터를 다시 불러옵니다...");
+          await Promise.all([loadSheetData(), loadPdfPagesFromSheet()]);
+          await loadAdminBookTokens();
+        });
 
         document.getElementById("adminWeekSelect")?.addEventListener("change", async (e) => {
           state.weekTab = e.target.value;
