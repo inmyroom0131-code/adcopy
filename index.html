@@ -1014,41 +1014,43 @@
         : `단일 카피 ${spec.mainLimit} (${mainSpaceLabel})`;
 
       return `
-        <div class="p-6 ${rowHoverClass} transition" data-row-id="${escapeHtml(row.rowId)}">
-          <div class="flex flex-col lg:flex-row lg:items-start justify-between gap-5">
-            <!-- 좌측: 서점 로고 + 배너명 (호버/클릭 가이드 트리거) -->
-            <div class="lg:w-[35%] space-y-2.5">
-              <div class="flex items-center gap-2.5 flex-wrap">
-                <img src="${logoUri}" alt="${escapeHtml(row.platform)}" class="h-10 w-[104px] object-contain" />
-                <span class="px-2.5 py-1 rounded-lg text-xs font-bold ${
+        <div class="p-6 sm:p-7 ${rowHoverClass} transition" data-row-id="${escapeHtml(row.rowId)}">
+          <div class="flex flex-col gap-5">
+            <!-- 1단: 서점 로고 + 배너명 + COPY 조건 요약 -->
+            <div class="space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3 flex-wrap">
+                  <img src="${logoUri}" alt="${escapeHtml(row.platform)}" class="h-10 w-[104px] object-contain" />
+                  <button
+                    type="button"
+                    class="banner-trigger text-left font-extrabold text-lg sm:text-xl text-slate-900 hover:text-blue-700 underline decoration-dotted underline-offset-4 transition leading-snug"
+                    data-platform="${escapeHtml(row.platform)}"
+                    data-banner="${escapeHtml(row.bannerName)}"
+                  >
+                    ${escapeHtml(row.bannerName)}
+                  </button>
+                </div>
+                <span class="px-3 py-1 rounded-lg text-xs font-bold ${
                   isTwoCopy
                     ? "bg-indigo-50 text-indigo-700 border border-indigo-200"
-                    : "bg-white/85 text-slate-700 border border-slate-200"
+                    : "bg-white/90 text-slate-700 border border-slate-200"
                 }">
                   ${isTwoCopy ? "메인 + 서브 (2 COPY)" : "단일 COPY (1 COPY)"}
                 </span>
               </div>
 
-              <div>
-                <button
-                  type="button"
-                  class="banner-trigger text-left font-extrabold text-base sm:text-lg text-slate-900 hover:text-blue-700 underline decoration-dotted underline-offset-4 transition leading-snug"
-                  data-platform="${escapeHtml(row.platform)}"
-                  data-banner="${escapeHtml(row.bannerName)}"
-                >
-                  ${escapeHtml(row.bannerName)}
-                </button>
-              </div>
-
-              <div class="text-base sm:text-[17px] text-slate-900 bg-white/95 rounded-xl p-3.5 border border-slate-200 shadow-2xs space-y-2">
-                <div class="font-extrabold text-slate-900 leading-relaxed">${escapeHtml(ruleSummaryText)}</div>
-                <div class="flex flex-wrap items-center gap-1.5">
+              <!-- COPY 조건 안내 박스 -->
+              <div class="bg-white/95 rounded-2xl px-4 py-3.5 border border-slate-200 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                <div class="text-base sm:text-[17px] font-extrabold text-slate-900 leading-snug">
+                  ${escapeHtml(ruleSummaryText)}
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
                   <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs sm:text-sm font-extrabold ${
                     isTwoLineMain
                       ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
                       : "bg-amber-50 text-amber-800 border border-amber-200"
                   }">
-                    ${isTwoLineMain ? `↳ 메인: 최대 2줄 가능 · ${mainSpaceLabel}` : `↳ 메인: 1줄 전용 · ${mainSpaceLabel}`}
+                    ${isTwoLineMain ? `메인: 최대 2줄 가능 · ${mainSpaceLabel}` : `메인: 1줄 전용 · ${mainSpaceLabel}`}
                   </span>
                   ${
                     isTwoCopy
@@ -1057,7 +1059,7 @@
                             ? "bg-blue-50 text-blue-800 border border-blue-200"
                             : "bg-slate-100 text-slate-700 border border-slate-300"
                         }">
-                          ${isTwoLineSub ? `↳ 서브: 최대 2줄 가능 · ${subSpaceLabel}` : `↳ 서브: 1줄 전용 · ${subSpaceLabel}`}
+                          ${isTwoLineSub ? `서브: 최대 2줄 가능 · ${subSpaceLabel}` : `서브: 1줄 전용 · ${subSpaceLabel}`}
                         </span>`
                       : ""
                   }
@@ -1065,22 +1067,22 @@
               </div>
             </div>
 
-            <!-- 우측: 카피 입력 필드 및 저장 버튼 -->
-            <div class="lg:w-[65%] space-y-4">
+            <!-- 2단: 메인 COPY 및 서브 COPY 전체 너비 입력 영역 -->
+            <div class="space-y-4 pt-1">
               <div>
                 <div class="flex items-center justify-between text-sm mb-1.5 gap-2 flex-wrap">
-                  <div class="flex items-center gap-1.5 flex-wrap">
-                    <label class="font-bold text-slate-800">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <label class="font-extrabold text-slate-800 text-sm sm:text-base">
                       ${isTwoCopy ? "메인 COPY" : "광고 COPY"}
                     </label>
-                    <span class="px-2 py-0.5 rounded text-xs font-bold ${
+                    <span class="px-2.5 py-0.5 rounded-md text-xs font-bold ${
                       isTwoLineMain
                         ? "bg-emerald-100 text-emerald-800"
                         : "bg-amber-100 text-amber-800"
                     }">
                       ${isTwoLineMain ? "최대 2줄 가능" : "1줄 전용"}
                     </span>
-                    <span class="px-2 py-0.5 rounded text-xs font-bold ${
+                    <span class="px-2.5 py-0.5 rounded-md text-xs font-bold ${
                       mainCountSpaces
                         ? "bg-slate-200 text-slate-800"
                         : "bg-rose-100 text-rose-800"
@@ -1089,7 +1091,7 @@
                     </span>
                   </div>
                   <span
-                    class="main-counter font-bold ${mainOver ? "text-rose-600" : "text-slate-600"}"
+                    class="main-counter font-bold text-sm ${mainOver ? "text-rose-600" : "text-slate-600"}"
                     data-max="${spec.mainMax}"
                     data-spaces="${mainCountSpaces ? "1" : "0"}"
                   >
@@ -1098,7 +1100,7 @@
                 </div>
                 <input
                   type="text"
-                  class="main-copy-input w-full px-4 py-3 rounded-xl border ${
+                  class="main-copy-input w-full px-4 py-3.5 rounded-xl border ${
                     mainOver ? "border-rose-400 bg-rose-50/40" : "border-slate-300 bg-white"
                   } text-base text-slate-900 font-medium focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
                   placeholder="여기에 COPY를 입력해주세요"
@@ -1111,16 +1113,16 @@
                   ? `
                 <div>
                   <div class="flex items-center justify-between text-sm mb-1.5 gap-2 flex-wrap">
-                    <div class="flex items-center gap-1.5 flex-wrap">
-                      <label class="font-bold text-slate-800">서브 COPY</label>
-                      <span class="px-2 py-0.5 rounded text-xs font-bold ${
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <label class="font-extrabold text-slate-800 text-sm sm:text-base">서브 COPY</label>
+                      <span class="px-2.5 py-0.5 rounded-md text-xs font-bold ${
                         isTwoLineSub
                           ? "bg-blue-100 text-blue-800"
                           : "bg-slate-200 text-slate-700"
                       }">
                         ${isTwoLineSub ? "최대 2줄 가능" : "1줄 전용"}
                       </span>
-                      <span class="px-2 py-0.5 rounded text-xs font-bold ${
+                      <span class="px-2.5 py-0.5 rounded-md text-xs font-bold ${
                         subCountSpaces
                           ? "bg-slate-200 text-slate-800"
                           : "bg-rose-100 text-rose-800"
@@ -1129,7 +1131,7 @@
                       </span>
                     </div>
                     <span
-                      class="sub-counter font-bold ${subOver ? "text-rose-600" : "text-slate-600"}"
+                      class="sub-counter font-bold text-sm ${subOver ? "text-rose-600" : "text-slate-600"}"
                       data-max="${spec.subMax}"
                       data-spaces="${subCountSpaces ? "1" : "0"}"
                     >
@@ -1138,7 +1140,7 @@
                   </div>
                   <input
                     type="text"
-                    class="sub-copy-input w-full px-4 py-3 rounded-xl border ${
+                    class="sub-copy-input w-full px-4 py-3.5 rounded-xl border ${
                       subOver ? "border-rose-400 bg-rose-50/40" : "border-slate-300 bg-white"
                     } text-base text-slate-900 font-medium focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
                     placeholder="여기에 COPY를 입력해주세요"
@@ -1149,13 +1151,13 @@
                   : ""
               }
 
-              <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5">
                 <span class="updated-at-label text-xs sm:text-sm text-slate-500">
                   ${row.updatedAt ? `최근 저장: ${escapeHtml(row.updatedAt)}` : "아직 저장되지 않음"}
                 </span>
                 <button
                   type="button"
-                  class="save-row-btn px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold shadow-xs transition cursor-pointer"
+                  class="save-row-btn px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold shadow-xs transition cursor-pointer"
                 >
                   💾 저장
                 </button>
