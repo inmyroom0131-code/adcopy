@@ -636,18 +636,34 @@
       if (!cleanIsbn) return "";
       if (COVER_CACHE[cleanIsbn] !== undefined) return COVER_CACHE[cleanIsbn];
 
+      // 1) Google Books API 조회
       try {
         const res = await fetch(`https://www.googleapis.com/books/v1/volumes?q=isbn:${cleanIsbn}`);
         const json = await res.json();
         const links = json?.items?.[0]?.volumeInfo?.imageLinks;
         const thumb = links?.thumbnail || links?.smallThumbnail || "";
-        const secureUrl = thumb ? thumb.replace(/^http:\/\//i, "https://") : "";
-        COVER_CACHE[cleanIsbn] = secureUrl;
-        return secureUrl;
-      } catch (e) {
-        COVER_CACHE[cleanIsbn] = "";
-        return "";
+        if (thumb) {
+          const secureUrl = thumb.replace(/^http:\/\//i, "https://").replace("&edge=curl", "");
+          COVER_CACHE[cleanIsbn] = secureUrl;
+          return secureUrl;
+        }
+      } catch (e) {}
+
+      // 2) OpenLibrary 표지 이미지 폴백 (1x1 투명 픽셀이 아닌 실제 이미지인지 검사)
+      const openLibUrl = `https://covers.openlibrary.org/b/isbn/${cleanIsbn}-L.jpg?default=false`;
+      const isValidOpenLib = await new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => resolve(img.naturalWidth > 20 && img.naturalHeight > 20);
+        img.onerror = () => resolve(false);
+        img.src = openLibUrl;
+      });
+      if (isValidOpenLib) {
+        COVER_CACHE[cleanIsbn] = openLibUrl;
+        return openLibUrl;
       }
+
+      COVER_CACHE[cleanIsbn] = "";
+      return "";
     }
 
     function getBookCoverFallbackSvg(title) {
@@ -890,13 +906,13 @@
                 </h2>
                 ${
                   grp.isbn
-                    ? `<p class="text-xs font-bold text-slate-400">ISBN: ${escapeHtml(grp.isbn)}</p>`
+                    ? `<p class="text-xs font-semibold text-slate-500">ISBN: ${escapeHtml(grp.isbn)}</p>`
                     : ""
                 }
               </div>
             </div>
 
-            <!-- 구좌별 입력 카드 리스트 -->
+            <!-- 해당 도서의 배너 카드 목록 -->
             <div class="space-y-4">
               ${cardsHtml}
             </div>
@@ -906,13 +922,41 @@
 
       app.innerHTML = htmlParts.join("");
 
-      // ISBN 기반 도서 표지 비동기 로드
+      // 저장 버튼, YES24 미리보기 버튼, 배너명 클릭 상세 모달 바인딩
+      app.querySelectorAll("[data-btn-save]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const rowId = btn.getAttribute("data-btn-save");
+          if (rowId) saveBannerCopy(rowId, btn);
+        });
+      });
+
+      app.querySelectorAll("[data-btn-yes-preview]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const rowId = btn.getAttribute("data-btn-yes-preview");
+          if (rowId) openYes24BannerPreviewModal(rowId);
+        });
+      });
+
+      app.querySelectorAll("[data-preview-banner]").forEach((trigger) => {
+        trigger.addEventListener("click", () => {
+          const plat = trigger.getAttribute("data-preview-platform") || "";
+          const banner = trigger.getAttribute("data-preview-banner") || "";
+          if (banner) openBannerDetailModal(plat, banner);
+        });
+      });
+
+      // ISBN 기반 도서 표지 비동기 로드 (13자리 ISBN 하이픈/공백 제거 + 다양한 API 순차 조회)
       groups.forEach(async (grp, gIdx) => {
         if (!grp.isbn) return;
         const coverUrl = await fetchBookCoverByIsbn(grp.isbn);
         if (coverUrl) {
           const imgEl = document.getElementById(`bookCover_${gIdx}`);
-          if (imgEl) imgEl.src = coverUrl;
+          if (imgEl) {
+            imgEl.onerror = () => {
+              imgEl.src = fallbackCover;
+            };
+            imgEl.src = coverUrl;
+          }
         }
       });
     }
@@ -920,6 +964,19 @@
     // =========================================================================
     // 5. 실시간 글자수/줄 수 검증 및 구글 시트 저장(doPost)
     // =========================================================================
+    function enforceLineLimitOnInput(textareaEl, maxLines) {
+      const limit = Math.max(1, Number(maxLines || 1));
+      const lines = String(textareaEl.value || "").split(/\r?\n/);
+      if (lines.length > limit) {
+        const trimmed = lines.slice(0, limit - 1);
+        trimmed.push(lines.slice(limit - 1).join(" "));
+        textareaEl.value = trimmed.join("\n");
+        showToast(`⚠️ 줄 제한을 넘습니다 (최대 ${limit}줄까지 입력 가능)`, "error");
+        return true;
+      }
+      return false;
+    }
+
     function updateFieldValidation(rowId, platform, bannerName) {
       const spec = getBannerSpec(platform, bannerName);
       const spaceLabel = spec.excludeSpace ? "공백제외" : "공백포함";
@@ -929,6 +986,7 @@
       const mainEl = document.querySelector(`[data-input-main="${CSS.escape(rowId)}"]`);
       const mainCounterEl = document.getElementById(`mainCounter_${rowId}`);
       if (mainEl && mainCounterEl) {
+        enforceLineLimitOnInput(mainEl, maxMainLines);
         const cnt = countCharsByRule(mainEl.value, spec.excludeSpace);
         const lns = countLines(mainEl.value);
         const over = cnt > spec.mainMax || lns > maxMainLines;
@@ -943,6 +1001,7 @@
       const subEl = document.querySelector(`[data-input-sub="${CSS.escape(rowId)}"]`);
       const subCounterEl = document.getElementById(`subCounter_${rowId}`);
       if (subEl && subCounterEl) {
+        enforceLineLimitOnInput(subEl, maxSubLines);
         const cnt = countCharsByRule(subEl.value, spec.excludeSpace);
         const lns = countLines(subEl.value);
         const over = cnt > spec.subMax || lns > maxSubLines;
@@ -1632,11 +1691,28 @@
       const spec = getBannerSpec("YES24", item.bannerName);
       const cfg = getYes24BannerLayoutConfig(item.bannerName);
 
-      // 동일 도서의 ISBN 찾기
+      // 현재 입력창의 실시간 텍스트 및 글자수 초과 여부 확인
+      const mainEl = document.querySelector(`[data-input-main="${CSS.escape(item.rowId)}"]`);
+      const subEl = document.querySelector(`[data-input-sub="${CSS.escape(item.rowId)}"]`);
+      const currentMainText = mainEl ? mainEl.value : item.mainCopy;
+      const currentSubText = subEl ? subEl.value : item.subCopy;
+
+      const mainCnt = countCharsByRule(currentMainText, spec.excludeSpace);
+      const subCnt = Number(spec.copyCount) >= 2 ? countCharsByRule(currentSubText, spec.excludeSpace) : 0;
+      const isMainOver = mainCnt > spec.mainMax;
+      const isSubOver = Number(spec.copyCount) >= 2 && subCnt > spec.subMax;
+      const isCopyOver = isMainOver || isSubOver;
+
+      // 동일 도서의 ISBN 찾기 또는 화면에 이미 로드된 표지 이미지 재사용
       const bookItemWithIsbn =
         BANNER_ITEMS.find((x) => x.bookTitle === item.bookTitle && x.isbn) || item;
-      let coverUrl = getBookCoverFallbackSvg(item.bookTitle);
-      if (bookItemWithIsbn.isbn) {
+      const fallbackCover = getBookCoverFallbackSvg(item.bookTitle);
+      let coverUrl = fallbackCover;
+
+      const domCoverImg = document.querySelector(`img[alt="${CSS.escape(item.bookTitle)}"]`);
+      if (domCoverImg && domCoverImg.src && !domCoverImg.src.startsWith("data:image/svg+xml")) {
+        coverUrl = domCoverImg.src;
+      } else if (bookItemWithIsbn.isbn) {
         const fetched = await fetchBookCoverByIsbn(bookItemWithIsbn.isbn);
         if (fetched) coverUrl = fetched;
       }
@@ -1648,6 +1724,25 @@
       document.getElementById("yesPreviewTitle").textContent = `${item.bannerName} — ${item.bookTitle}`;
 
       const body = document.getElementById("yesPreviewBody");
+      const overWarningHtml = isCopyOver
+        ? `
+          <div class="bg-rose-600 text-white rounded-xl px-4 py-3.5 shadow-md flex items-center justify-between gap-3 animate-pulse">
+            <div class="flex items-center gap-2.5">
+              <span class="text-lg">🚨</span>
+              <div>
+                <p class="text-sm sm:text-base font-black tracking-tight">COPY수를 조절해주세요</p>
+                <p class="text-xs font-semibold text-rose-100 mt-0.5">
+                  ${isMainOver ? `메인 COPY 초과 (${mainCnt}/${spec.mainMax}자)` : ""}
+                  ${isMainOver && isSubOver ? " · " : ""}
+                  ${isSubOver ? `서브 COPY 초과 (${subCnt}/${spec.subMax}자)` : ""}
+                </p>
+              </div>
+            </div>
+            <span class="px-2.5 py-1 rounded-lg bg-white text-rose-600 text-xs font-black shrink-0">글자수 초과</span>
+          </div>
+        `
+        : "";
+
       const bgButtonsHtml =
         cfg.bgOptions.length > 1
           ? `
@@ -1673,14 +1768,16 @@
           : "";
 
       body.innerHTML = `
+        ${overWarningHtml}
+
         <div class="flex flex-wrap items-center justify-between gap-2 bg-white border border-slate-200 rounded-xl px-4 py-3 text-xs">
           <div class="flex flex-wrap items-center gap-3">
             <span class="font-extrabold text-slate-800">📐 배너 비율: <span class="text-blue-600">${escapeHtml(cfg.size)}</span></span>
             <span class="text-slate-300">|</span>
-            <span class="font-bold text-slate-600">메인: ${escapeHtml(spec.mainLimit)}</span>
+            <span class="font-bold ${isMainOver ? "text-rose-600 font-extrabold" : "text-slate-600"}">메인: ${escapeHtml(spec.mainLimit)}</span>
             ${
               Number(spec.copyCount) >= 2
-                ? `<span class="text-slate-300">|</span><span class="font-bold text-slate-600">서브: ${escapeHtml(spec.subLimit)}</span>`
+                ? `<span class="text-slate-300">|</span><span class="font-bold ${isSubOver ? "text-rose-600 font-extrabold" : "text-slate-600"}">서브: ${escapeHtml(spec.subLimit)}</span>`
                 : ""
             }
           </div>
@@ -1689,7 +1786,7 @@
 
         ${bgButtonsHtml}
 
-        <div id="yesPreviewStage" class="p-4 sm:p-6 bg-slate-200/70 border border-slate-300 rounded-2xl flex items-center justify-center min-h-[260px]">
+        <div id="yesPreviewStage" class="p-4 sm:p-6 bg-slate-200/70 border ${isCopyOver ? "border-rose-400 ring-2 ring-rose-300" : "border-slate-300"} rounded-2xl flex items-center justify-center min-h-[260px]">
           ${renderYes24PreviewCanvas(item, spec, cfg, currentBg, coverUrl)}
         </div>
       `;
@@ -2167,6 +2264,19 @@
         }
       });
 
+      // 규격표 모달 내 배너명 클릭 시 상세 모달 오픈
+      document.getElementById("specTableBody").addEventListener("click", (e) => {
+        const trigger = e.target.closest("[data-preview-banner]");
+        if (trigger) {
+          const plat = trigger.getAttribute("data-preview-platform") || ACTIVE_SPEC_TAB;
+          const banner = trigger.getAttribute("data-preview-banner") || "";
+          if (banner) {
+            document.getElementById("specModal").classList.add("hidden");
+            openBannerDetailModal(plat, banner);
+          }
+        }
+      });
+
       // 실시간 입력 이벤트 위임
       document.addEventListener("input", (e) => {
         const mainRowId = e.target.getAttribute("data-input-main");
@@ -2179,44 +2289,19 @@
         }
       });
 
-      // 클릭 이벤트 위임 (저장 버튼, YES24 배너 미리보기 버튼, 배너명 상세 모달, 관리자 복사/재발급 버튼)
-      document.addEventListener("click", (e) => {
-        const yesPreviewBtn = e.target.closest("[data-btn-yes-preview]");
-        if (yesPreviewBtn) {
-          const rowId = yesPreviewBtn.getAttribute("data-btn-yes-preview");
-          openYes24BannerPreviewModal(rowId);
-          return;
-        }
-
-        const saveBtn = e.target.closest("[data-btn-save]");
-        if (saveBtn) {
-          const rowId = saveBtn.getAttribute("data-btn-save");
-          saveBannerCopy(rowId, saveBtn);
-          return;
-        }
-
-        const bannerTrigger = e.target.closest("[data-preview-banner]");
-        if (bannerTrigger) {
-          const plat = bannerTrigger.getAttribute("data-preview-platform") || "";
-          const banner = bannerTrigger.getAttribute("data-preview-banner") || "";
-          openBannerDetailModal(plat, banner);
-          return;
-        }
-
-        const copyBtn = e.target.closest("[data-copy-url]");
-        if (copyBtn) {
-          const url = copyBtn.getAttribute("data-copy-url");
-          navigator.clipboard.writeText(url).then(() => {
-            showToast("전용 접속 URL이 클립보드에 복사되었습니다.", "success");
-          });
-          return;
-        }
-
-        const rotateBtn = e.target.closest("[data-rotate-book]");
-        if (rotateBtn) {
-          const bookTitle = rotateBtn.getAttribute("data-rotate-book");
-          rotateBookAccessToken(bookTitle);
-          return;
+      // 엔터 키 입력 시 허용 줄 수 초과 사전 차단 및 즉시 안내
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && (e.target.hasAttribute("data-input-main") || e.target.hasAttribute("data-input-sub"))) {
+          const isMain = e.target.hasAttribute("data-input-main");
+          const plat = e.target.getAttribute("data-platform") || "";
+          const banner = e.target.getAttribute("data-banner") || "";
+          const spec = getBannerSpec(plat, banner);
+          const maxLines = Math.max(1, Number(isMain ? spec.mainLines : spec.subLines) || 1);
+          const currentLines = countLines(e.target.value);
+          if (currentLines >= maxLines) {
+            e.preventDefault();
+            showToast(`⚠️ 줄 제한을 넘습니다 (최대 ${maxLines}줄까지 입력 가능)`, "error");
+          }
         }
       });
 
@@ -2242,6 +2327,30 @@
       // 관리자 패널 이벤트
       if (IS_ADMIN) {
         document.getElementById("adminPanel").classList.remove("hidden");
+
+        document.getElementById("adminBookTokenList").addEventListener("click", async (e) => {
+          const copyBtn = e.target.closest("[data-copy-url]");
+          if (copyBtn) {
+            const urlToCopy = copyBtn.getAttribute("data-copy-url") || "";
+            if (urlToCopy) {
+              try {
+                await navigator.clipboard.writeText(urlToCopy);
+                showToast("도서 전용 링크가 클립보드에 복사되었습니다.", "success");
+              } catch (err) {
+                showToast("복사에 실패했습니다. URL을 직접 선택해 복사해 주세요.", "warn");
+              }
+            }
+            return;
+          }
+
+          const rotateBtn = e.target.closest("[data-rotate-book]");
+          if (rotateBtn) {
+            const bookTitle = rotateBtn.getAttribute("data-rotate-book") || "";
+            if (bookTitle) {
+              await rotateBookAccessToken(bookTitle);
+            }
+          }
+        });
 
         document.getElementById("btnAdminReloadWeek").addEventListener("click", async () => {
           const sel = document.getElementById("adminWeekSelect");
