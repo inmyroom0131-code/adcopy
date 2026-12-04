@@ -782,7 +782,15 @@
         const fallbackCover = getBookCoverFallbackSvg(grp.bookTitle);
         const cardsHtml = grp.items
           .map((item) => {
-            const spec = getBannerSpec(item.platform, item.bannerName);
+            const rawBannerText = String(item.bannerName || "").trim();
+            const isNumericOnlyBanner = /^\d+(\.\d+)?$/.test(rawBannerText);
+            const displayBannerName = !rawBannerText
+              ? "(배너명 미입력)"
+              : isNumericOnlyBanner
+                ? `배너명 확인필요 (${rawBannerText})`
+                : rawBannerText;
+
+            const spec = getBannerSpec(item.platform, rawBannerText);
             const platLogo = getPlatformLogoDataUri(item.platform);
             const isTwoCopy = Number(spec.copyCount) >= 2;
             const spaceLabel = spec.excludeSpace ? "공백제외" : "공백포함";
@@ -815,11 +823,13 @@
                     <div class="min-w-0">
                       <div class="flex flex-wrap items-center gap-1.5">
                         <span
-                          class="banner-link-trigger text-sm sm:text-base font-extrabold text-slate-900"
+                          class="banner-link-trigger text-sm sm:text-base font-extrabold ${
+                            isNumericOnlyBanner || !rawBannerText ? "text-rose-600" : "text-slate-900"
+                          }"
                           data-preview-platform="${escapeHtml(item.platform)}"
-                          data-preview-banner="${escapeHtml(item.bannerName)}"
+                          data-preview-banner="${escapeHtml(rawBannerText)}"
                         >
-                          ${escapeHtml(item.bannerName)}
+                          ${escapeHtml(displayBannerName)}
                         </span>
                         <span class="px-2 py-0.5 rounded-md text-[11px] font-extrabold ${
                           isTwoCopy ? "bg-indigo-100 text-indigo-700" : "bg-slate-200 text-slate-700"
@@ -869,7 +879,7 @@
                       rows="${Math.min(3, Math.max(1, maxMainLines))}"
                       data-input-main="${escapeHtml(item.rowId)}"
                       data-platform="${escapeHtml(item.platform)}"
-                      data-banner="${escapeHtml(item.bannerName)}"
+                      data-banner="${escapeHtml(rawBannerText)}"
                       placeholder="${escapeHtml(spec.mainLimit)} 이내로 입력해 주세요"
                       class="w-full px-3.5 py-2.5 rounded-xl border ${
                         mainOver ? "border-rose-500 bg-rose-50/40" : "border-slate-300 bg-white"
@@ -898,7 +908,7 @@
                         rows="${Math.min(3, Math.max(1, maxSubLines))}"
                         data-input-sub="${escapeHtml(item.rowId)}"
                         data-platform="${escapeHtml(item.platform)}"
-                        data-banner="${escapeHtml(item.bannerName)}"
+                        data-banner="${escapeHtml(rawBannerText)}"
                         placeholder="${escapeHtml(spec.subLimit)} 이내로 입력해 주세요"
                         class="w-full px-3.5 py-2.5 rounded-xl border ${
                           subOver ? "border-rose-500 bg-rose-50/40" : "border-slate-300 bg-white"
