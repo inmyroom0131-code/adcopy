@@ -1939,9 +1939,16 @@
     }
 
     async function syncPdfPagesToSheet(platformKey, detailPages) {
+      const statusText = document.getElementById("pdfParseStatusText");
       try {
-        const serializedPages = [];
-        for (const pg of detailPages) {
+        if (!detailPages || detailPages.length === 0) return false;
+
+        for (let i = 0; i < detailPages.length; i++) {
+          const pg = detailPages[i];
+          if (statusText) {
+            statusText.textContent = `[${platformKey}] 구글시트(PDF_Assets) 동기화 중... (${i + 1} / ${detailPages.length}p)`;
+          }
+
           const primaryImg =
             platformKey === "알라딘"
               ? await compressImageForSheet(pg.fullImage, 1100, 0.84)
@@ -1951,30 +1958,68 @@
               ? ""
               : await compressImageForSheet(pg.fullImage, 850, 0.72);
 
-          serializedPages.push({
-            pageNum: pg.pageNum,
-            text: String(pg.text || "").slice(0, 1200),
-            cropImage: platformKey === "알라딘" ? "" : primaryImg,
-            fullImage: platformKey === "알라딘" ? primaryImg : secondaryImg
+          const res = await fetch(SCRIPT_URL.trim(), {
+            method: "POST",
+            mode: "cors",
+            redirect: "follow",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({
+              action: "savePdfAssetPage",
+              platform: platformKey,
+              isFirst: i === 0,
+              page: {
+                pageNum: pg.pageNum,
+                text: String(pg.text || "").slice(0, 1200),
+                cropImage: platformKey === "알라딘" ? "" : primaryImg,
+                fullImage: platformKey === "알라딘" ? primaryImg : secondaryImg
+              }
+            })
           });
-        }
 
-        const res = await fetch(SCRIPT_URL.trim(), {
-          method: "POST",
-          mode: "cors",
-          redirect: "follow",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({
-            action: "savePdfAssets",
-            platform: platformKey,
-            pages: serializedPages
-          })
-        });
-        const data = await res.json();
-        return Boolean(data && data.success);
+          const data = await res.json();
+          if (!data || !data.success) {
+            throw new Error((data && data.message) || `${pg.pageNum}페이지 시트 저장 실패`);
+          }
+        }
+        return true;
       } catch (e) {
         console.warn("PDF_Assets 시트 동기화 실패:", e);
+        showToast(`⚠️ 구글시트 PDF 저장 오류: ${e.message}`, true);
         return false;
+      }
+    }
+
+    async function loadPdfPagesFromSheet() {
+      try {
+        const url = `${SCRIPT_URL.trim()}?action=getPdfAssets&_t=${Date.now()}`;
+        const res = await fetch(url, { method: "GET", mode: "cors", redirect: "follow" });
+        const data = await res.json();
+        if (!data || !data.success || !data.pdfPages) return 0;
+
+        let totalLoaded = 0;
+        ["YES24", "알라딘", "교보문고"].forEach((key) => {
+          const remotePages = data.pdfPages[key];
+          if (Array.isArray(remotePages) && remotePages.length > 0) {
+            state.pdfPages[key] = remotePages.map((pg) => ({
+              pageNum: Number(pg.pageNum || 1),
+              text: String(pg.text || ""),
+              cropImage: String(pg.cropImage || ""),
+              fullImage: String(pg.fullImage || pg.cropImage || ""),
+              isOverview: false
+            }));
+            totalLoaded += remotePages.length;
+          }
+        });
+
+        if (totalLoaded > 0) {
+          savePdfPagesToStorage();
+          updateAdminPdfBadges();
+          renderApp();
+        }
+        return totalLoaded;
+      } catch (e) {
+        console.warn("PDF_Assets 로드 건너뜀:", e);
+        return 0;
       }
     }
 
@@ -2107,9 +2152,13 @@
       document.getElementById("aladinPdfInput")?.addEventListener("change", (e) => handlePdfUpload("알라딘", e.target.files?.[0]));
       document.getElementById("kyoboPdfInput")?.addEventListener("change", (e) => handlePdfUpload("교보문고", e.target.files?.[0]));
 
-      // 구글 스프레드시트 데이터 및 공유된 PDF 샘플 이미지 로드 시작
-      loadSheetData();
-      loadPdfPagesFromSheet();
+      // 구글 스프레드시트 데이터 및 공유된 PDF 샘플 이미지 동시 로드
+      Promise.all([loadSheetData(), loadPdfPagesFromSheet()]).then(([, pdfCount]) => {
+        const chip = document.getElementById("syncModeChip");
+        if (chip && pdfCount > 0 && chip.textContent.includes("연동됨")) {
+          chip.textContent = `${chip.textContent} · PDF 가이드 ${pdfCount}p 연결됨`;
+        }
+      });
     }
 
     if (document.readyState === "loading") {
