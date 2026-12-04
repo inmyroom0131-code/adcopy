@@ -94,7 +94,7 @@
           <input
             id="scriptUrlInput"
             type="text"
-            placeholder="https://script.google.com/macros/s/.../exec"
+            placeholder="https://script.google.com/macros/s/실제배포ID/exec"
             class="flex-1 px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-mono text-slate-800 focus:outline-none focus:border-indigo-600"
           />
           <button
@@ -105,6 +105,10 @@
             URL 적용 및 재연결
           </button>
         </div>
+        <p class="text-[11px] text-slate-500">
+          ※ 구글 시트 &gt; <strong>확장 프로그램 &gt; Apps Script &gt; 배포 &gt; 웹 앱 URL</strong>(<code class="bg-slate-200/70 px-1 rounded">/exec</code>로 끝나는 주소)을 한 번만 입력해 저장하시면 도서별 공유 링크에도 자동 포함됩니다.
+        </p>
+      </div>
       </div>
 
       <!-- 도서별 전용 보안 접속 URL 리스트 -->
@@ -300,7 +304,8 @@
     // =========================================================================
     // [1] 환경 설정 및 전역 상태
     // =========================================================================
-    const DEFAULT_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz-V2V38N5t1z1-F3vX_6o6Z3G6j-yK_N6f0J5x_k9v1A2s3D4f5G6h7J8k9L0/exec";
+    // 실제 배포하신 구글 Apps Script 웹앱 URL(/exec)을 아래에 넣거나, 관리자 페이지(?page=admin)에서 입력·저장하세요.
+    const DEFAULT_SCRIPT_URL = "";
     function getScriptUrl() {
       const fromParam = (new URLSearchParams(window.location.search).get("api") || "").trim();
       if (fromParam) {
@@ -1523,9 +1528,16 @@
         }
 
         const baseUrl = `${window.location.origin}${window.location.pathname}`;
+        const currentApi = getScriptUrl();
         container.innerHTML = data.bookTokens
           .map((bt) => {
-            const shareUrl = `${baseUrl}?week=${encodeURIComponent(state.weekTab)}&book=${encodeURIComponent(bt.bookTitle)}&key=${encodeURIComponent(bt.token)}`;
+            const shareParams = new URLSearchParams({
+              week: state.weekTab,
+              book: bt.bookTitle,
+              key: bt.token
+            });
+            if (currentApi) shareParams.set("api", currentApi);
+            const shareUrl = `${baseUrl}?${shareParams.toString()}`;
             return `
               <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-2.5">
                 <div class="min-w-0 flex-1 space-y-1">
@@ -1592,6 +1604,22 @@
 
     async function loadSheetData() {
       const connBadge = document.getElementById("scriptConnStatus");
+      const scriptUrl = getScriptUrl();
+      if (!scriptUrl) {
+        if (connBadge) {
+          connBadge.textContent = "⚠️ 웹앱 URL 미설정";
+          connBadge.className = "text-[11px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800";
+        }
+        state.accessDeniedMessage = state.isAdmin
+          ? ""
+          : "구글 스프레드시트 연결 주소가 설정되지 않았습니다. 관리자에게 도서 전용 링크를 다시 요청해 주세요.";
+        state.items = [];
+        renderApp();
+        if (state.isAdmin) {
+          showToast("관리자 제어판 상단에 구글 Apps Script 웹앱 URL(/exec)을 입력 후 [URL 적용 및 재연결]을 눌러주세요.", true);
+        }
+        return;
+      }
       try {
         const query = new URLSearchParams({
           week: state.weekTab,
@@ -1600,7 +1628,7 @@
           isAdmin: state.isAdmin ? "1" : "0",
           _t: String(Date.now())
         });
-        const res = await fetch(`${getScriptUrl()}?${query.toString()}`, {
+        const res = await fetch(`${scriptUrl}?${query.toString()}`, {
           method: "GET",
           mode: "cors",
           redirect: "follow"
