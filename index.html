@@ -631,12 +631,71 @@
       return weekStr;
     }
 
+    // 13자리 ISBN(978/979)을 10자리 ISBN으로 변환 (YES24 상품 이미지 URL 호환용)
+    function isbn13ToIsbn10(isbn13) {
+      const digits = String(isbn13 || "").replace(/[^0-9]/g, "");
+      if (digits.length !== 13 || (!digits.startsWith("978") && !digits.startsWith("979"))) {
+        return "";
+      }
+      const core9 = digits.slice(3, 12);
+      let sum = 0;
+      for (let i = 0; i < 9; i++) {
+        sum += Number(core9[i]) * (10 - i);
+      }
+      const rem = (11 - (sum % 11)) % 11;
+      const checkDigit = rem === 10 ? "X" : String(rem);
+      return core9 + checkDigit;
+    }
+
+    // 실제 이미지 로드가 가능한지 확인하는 헬퍼
+    function verifyImageLoadable(url) {
+      return new Promise((resolve) => {
+        if (!url) return resolve(false);
+        const img = new Image();
+        const timer = setTimeout(() => {
+          img.src = "";
+          resolve(false);
+        }, 4000);
+        img.onload = () => {
+          clearTimeout(timer);
+          resolve(img.naturalWidth > 20 && img.naturalHeight > 20);
+        };
+        img.onerror = () => {
+          clearTimeout(timer);
+          resolve(false);
+        };
+        img.src = url;
+      });
+    }
+
     async function fetchBookCoverByIsbn(isbn) {
-      const cleanIsbn = String(isbn || "").replace(/[^0-9Xx]/g, "");
+      const cleanIsbn = String(isbn || "").replace(/[^0-9Xx]/g, "").toUpperCase();
       if (!cleanIsbn) return "";
       if (COVER_CACHE[cleanIsbn] !== undefined) return COVER_CACHE[cleanIsbn];
 
-      // 1) Google Books API 조회
+      // 1) 한국 도서 표지 직접 조회 후보 (교보문고 ISBN13 · YES24 ISBN10)
+      const candidates = [];
+      if (cleanIsbn.length === 13) {
+        candidates.push(`https://contents.kyobobook.co.kr/sih/fit-in/450x0/pdt/${cleanIsbn}.jpg`);
+        const isbn10 = isbn13ToIsbn10(cleanIsbn);
+        if (isbn10) {
+          candidates.push(`https://image.yes24.com/goods/${isbn10}/XL`);
+          candidates.push(`https://image.yes24.com/goods/${isbn10}/L`);
+        }
+      } else if (cleanIsbn.length === 10) {
+        candidates.push(`https://image.yes24.com/goods/${cleanIsbn}/XL`);
+        candidates.push(`https://image.yes24.com/goods/${cleanIsbn}/L`);
+      }
+
+      for (let i = 0; i < candidates.length; i++) {
+        const ok = await verifyImageLoadable(candidates[i]);
+        if (ok) {
+          COVER_CACHE[cleanIsbn] = candidates[i];
+          return candidates[i];
+        }
+      }
+
+      // 2) Google Books API 조회
       try {
         const res = await fetch(`https://www.googleapis.com/books/v1/volumes?q=isbn:${cleanIsbn}`);
         const json = await res.json();
@@ -644,19 +703,17 @@
         const thumb = links?.thumbnail || links?.smallThumbnail || "";
         if (thumb) {
           const secureUrl = thumb.replace(/^http:\/\//i, "https://").replace("&edge=curl", "");
-          COVER_CACHE[cleanIsbn] = secureUrl;
-          return secureUrl;
+          const ok = await verifyImageLoadable(secureUrl);
+          if (ok) {
+            COVER_CACHE[cleanIsbn] = secureUrl;
+            return secureUrl;
+          }
         }
       } catch (e) {}
 
-      // 2) OpenLibrary 표지 이미지 폴백 (1x1 투명 픽셀이 아닌 실제 이미지인지 검사)
+      // 3) OpenLibrary 표지 이미지 폴백
       const openLibUrl = `https://covers.openlibrary.org/b/isbn/${cleanIsbn}-L.jpg?default=false`;
-      const isValidOpenLib = await new Promise((resolve) => {
-        const img = new Image();
-        img.onload = () => resolve(img.naturalWidth > 20 && img.naturalHeight > 20);
-        img.onerror = () => resolve(false);
-        img.src = openLibUrl;
-      });
+      const isValidOpenLib = await verifyImageLoadable(openLibUrl);
       if (isValidOpenLib) {
         COVER_CACHE[cleanIsbn] = openLibUrl;
         return openLibUrl;
@@ -1709,12 +1766,17 @@
       const fallbackCover = getBookCoverFallbackSvg(item.bookTitle);
       let coverUrl = fallbackCover;
 
-      const domCoverImg = document.querySelector(`img[alt="${CSS.escape(item.bookTitle)}"]`);
-      if (domCoverImg && domCoverImg.src && !domCoverImg.src.startsWith("data:image/svg+xml")) {
-        coverUrl = domCoverImg.src;
-      } else if (bookItemWithIsbn.isbn) {
-        const fetched = await fetchBookCoverByIsbn(bookItemWithIsbn.isbn);
-        if (fetched) coverUrl = fetched;
+      const cleanTargetIsbn = String(bookItemWithIsbn.isbn || "").replace(/[^0-9Xx]/g, "").toUpperCase();
+      if (cleanTargetIsbn && COVER_CACHE[cleanTargetIsbn]) {
+        coverUrl = COVER_CACHE[cleanTargetIsbn];
+      } else {
+        const domCoverImg = document.querySelector(`img[alt="${CSS.escape(item.bookTitle)}"]`);
+        if (domCoverImg && domCoverImg.src && !domCoverImg.src.startsWith("data:image/svg+xml")) {
+          coverUrl = domCoverImg.src;
+        } else if (cleanTargetIsbn) {
+          const fetched = await fetchBookCoverByIsbn(cleanTargetIsbn);
+          if (fetched) coverUrl = fetched;
+        }
       }
 
       let currentBg = cfg.bgOptions[0] || "#FFFFFF";
