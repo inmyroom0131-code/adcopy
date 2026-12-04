@@ -261,6 +261,32 @@
     </div>
   </div>
 
+  <!-- YES24 전용 실시간 배너 시뮬레이터 미리보기 모달 -->
+  <div
+    id="yesPreviewModal"
+    class="hidden fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6"
+  >
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-4xl max-h-[94vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 bg-blue-950 text-white flex items-center justify-between gap-3 shrink-0">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <img id="yesPreviewLogo" src="" alt="YES24" class="w-7 h-7 rounded-md bg-white p-0.5 object-contain shrink-0" />
+          <div class="min-w-0">
+            <span id="yesPreviewSubBadge" class="text-[11px] font-bold text-sky-300 block">YES24 실시간 배너 시안 미리보기</span>
+            <h3 id="yesPreviewTitle" class="text-base sm:text-lg font-extrabold truncate">배너 미리보기</h3>
+          </div>
+        </div>
+        <button
+          id="btnCloseYesPreviewModal"
+          type="button"
+          class="px-3.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-extrabold text-white transition cursor-pointer shrink-0"
+        >
+          ✕ 닫기
+        </button>
+      </div>
+      <div id="yesPreviewBody" class="p-5 sm:p-6 overflow-y-auto space-y-5 flex-1 bg-slate-100"></div>
+    </div>
+  </div>
+
   <!-- 3사 광고 COPY 규격표 모달 -->
   <div
     id="specModal"
@@ -816,13 +842,26 @@
                   <p class="text-xs font-medium text-slate-500">
                     ℹ️ ${escapeHtml(spec.note)}
                   </p>
-                  <button
-                    type="button"
-                    data-btn-save="${escapeHtml(item.rowId)}"
-                    class="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-blue-600 text-white hover:bg-blue-700 active:scale-[0.99] transition shadow-xs cursor-pointer ml-auto"
-                  >
-                    💾 저장하기
-                  </button>
+                  <div class="flex items-center gap-2 ml-auto">
+                    ${
+                      normalizePlatform(item.platform) === "YES24"
+                        ? `<button
+                            type="button"
+                            data-btn-yes-preview="${escapeHtml(item.rowId)}"
+                            class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-sky-50 text-blue-700 border border-blue-200 hover:bg-blue-100 active:scale-[0.99] transition cursor-pointer"
+                          >
+                            👁️ 배너 미리보기
+                          </button>`
+                        : ""
+                    }
+                    <button
+                      type="button"
+                      data-btn-save="${escapeHtml(item.rowId)}"
+                      class="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-blue-600 text-white hover:bg-blue-700 active:scale-[0.99] transition shadow-xs cursor-pointer"
+                    >
+                      💾 저장하기
+                    </button>
+                  </div>
                 </div>
               </div>
             `;
@@ -1149,6 +1188,532 @@
       `;
 
       document.getElementById("bannerDetailModal").classList.remove("hidden");
+    }
+
+    // =========================================================================
+    // 6-2. YES24 전용 실시간 배너 시뮬레이터 (입력한 COPY + 도서 표지 자동 합성)
+    // =========================================================================
+    function getYes24BannerLayoutConfig(bannerName) {
+      const k = normalizeBannerKey(bannerName);
+
+      if (k.includes("예스나우") || k.includes("스페셜pick")) {
+        return {
+          size: "1089 × 421 px",
+          layout: "wide-right-cover",
+          aspectClass: "aspect-[1089/421]",
+          maxWidthClass: "max-w-3xl",
+          hasViewport: true,
+          bgOptions: ["#FFFFFF", "#CAE8FF"]
+        };
+      }
+      if (k.includes("국내도서빅")) {
+        return {
+          size: "959 × 421 px",
+          layout: "wide-right-cover",
+          aspectClass: "aspect-[959/421]",
+          maxWidthClass: "max-w-3xl",
+          hasViewport: false,
+          bgOptions: ["#CAE8FF", "#F3F3F1", "#A1A2A7", "#CEDB53", "#66BEFF", "#FFB6F7"]
+        };
+      }
+      if (k.includes("모바일웰컴상단") || k.includes("웰컴트렌드") || k.includes("모바일국내도서상단") || k.includes("모바일상품상세중단") || k.includes("모바일베스트셀러팝업") || k.includes("이벤트상단") || k.includes("앱푸시")) {
+        return {
+          size: "720 × 360 px",
+          layout: "wide-right-cover",
+          aspectClass: "aspect-[2/1]",
+          maxWidthClass: "max-w-2xl",
+          hasViewport: false,
+          bgOptions: ["#F3F3F1", "#CAE8FF", "#CEDB53", "#66BEFF", "#FFB6F7", "#041242"]
+        };
+      }
+      if (k.includes("검색창")) {
+        const isMo = k.includes("모바일");
+        return {
+          size: isMo ? "모바일 검색창 (텍스트형)" : "PC 통합검색창 (텍스트형)",
+          layout: "searchbar",
+          aspectClass: "",
+          maxWidthClass: "max-w-2xl",
+          hasViewport: false,
+          bgOptions: ["#FFFFFF"]
+        };
+      }
+      if (k.includes("어깨")) {
+        return {
+          size: "360 × 224 px",
+          layout: "left-cover-horizontal",
+          aspectClass: "aspect-[360/224]",
+          maxWidthClass: "max-w-md",
+          hasViewport: false,
+          bgOptions: ["#FFFFFF"]
+        };
+      }
+      if (k.includes("웰컴팝업") && !k.includes("모바일")) {
+        return {
+          size: "420 × 254 px",
+          layout: "pc-welcome-popup",
+          aspectClass: "aspect-[420/254]",
+          maxWidthClass: "max-w-lg",
+          hasViewport: false,
+          bgOptions: ["#993333", "#333399", "#339966", "#663399", "#996633"]
+        };
+      }
+      if (k.includes("화제의책") || k.includes("이주의책") || k.includes("이책어때")) {
+        return {
+          size: "245 × 421 px",
+          layout: "vertical-top-copy",
+          aspectClass: "aspect-[245/421]",
+          maxWidthClass: "max-w-[290px]",
+          hasViewport: true,
+          bgOptions: ["#FFFFFF"]
+        };
+      }
+      if (k.includes("좌측미니")) {
+        return {
+          size: "376 × 198 px",
+          layout: "wide-right-cover-compact",
+          aspectClass: "aspect-[376/198]",
+          maxWidthClass: "max-w-md",
+          hasViewport: false,
+          bgOptions: ["#FFFFFF"]
+        };
+      }
+      if (k.includes("출판사추천")) {
+        return {
+          size: "316 × 200 px",
+          layout: "left-cover-horizontal",
+          aspectClass: "aspect-[316/200]",
+          maxWidthClass: "max-w-md",
+          hasViewport: false,
+          bgOptions: ["#ECF5FE"]
+        };
+      }
+      if (k.includes("웰컴플로팅")) {
+        return {
+          size: "374 × 540 px",
+          layout: "vertical-sub-first",
+          aspectClass: "aspect-[374/540]",
+          maxWidthClass: "max-w-[340px]",
+          hasViewport: false,
+          bgOptions: ["#FFFFFF"]
+        };
+      }
+      if (k.includes("검색결과미니")) {
+        return {
+          size: "440 × 160 px",
+          layout: "left-cover-horizontal",
+          aspectClass: "aspect-[440/160]",
+          maxWidthClass: "max-w-lg",
+          hasViewport: false,
+          bgOptions: ["#FFFFFF"]
+        };
+      }
+      if (k.includes("총알검색빅")) {
+        return {
+          size: "360 × 600 px",
+          layout: "vertical-top-cover",
+          aspectClass: "aspect-[360/600]",
+          maxWidthClass: "max-w-[330px]",
+          hasViewport: false,
+          bgOptions: ["#FFFFFF"]
+        };
+      }
+      if (k.includes("키워드배너")) {
+        const isMo = k.includes("모바일");
+        return {
+          size: isMo ? "596 × 156 px" : "1460 × 160 px",
+          layout: "left-cover-horizontal",
+          aspectClass: isMo ? "aspect-[596/156]" : "aspect-[1460/220]",
+          maxWidthClass: "max-w-3xl",
+          hasViewport: false,
+          bgOptions: ["#FFFDF0", "#CAE8FF", "#F3F3F1", "#D4EFD6"]
+        };
+      }
+      if (k.includes("상품상세플로팅")) {
+        return {
+          size: "자동 제작형 플로팅",
+          layout: "left-cover-sub-top",
+          aspectClass: "aspect-[420/210]",
+          maxWidthClass: "max-w-lg",
+          hasViewport: false,
+          bgOptions: ["#FFFFFF"]
+        };
+      }
+      if (k.includes("상품상세중단") && !k.includes("모바일")) {
+        return {
+          size: "218 × 100 px",
+          layout: "left-cover-sub-top",
+          aspectClass: "aspect-[218/100]",
+          maxWidthClass: "max-w-sm",
+          hasViewport: false,
+          bgOptions: ["#FFFFFF"]
+        };
+      }
+      if (k.includes("상품상세하단")) {
+        return {
+          size: "188 × 345 px",
+          layout: "vertical-top-cover",
+          aspectClass: "aspect-[188/345]",
+          maxWidthClass: "max-w-[260px]",
+          hasViewport: false,
+          bgOptions: ["#FFFFFF"]
+        };
+      }
+      if (k.includes("모바일웰컴중단") || k.includes("모바일베스트셀러상단") || k.includes("검색창상세하단")) {
+        return {
+          size: "600 × 180 px",
+          layout: "left-cover-horizontal",
+          aspectClass: "aspect-[600/180]",
+          maxWidthClass: "max-w-2xl",
+          hasViewport: false,
+          bgOptions: ["#0B3566", "#1E293B", "#7C2D12", "#14532D"]
+        };
+      }
+      if (k.includes("모바일국내도서중단")) {
+        return {
+          size: "모바일 국내도서 중단 배너",
+          layout: "left-cover-horizontal",
+          aspectClass: "aspect-[640/170]",
+          maxWidthClass: "max-w-2xl",
+          hasViewport: false,
+          bgOptions: ["#339966", "#003366", "#993366", "#663399"]
+        };
+      }
+      if (k.includes("모바일웰컴팝업") || k.includes("타겟팅") || k.includes("앱인트로")) {
+        return {
+          size: k.includes("앱인트로") ? "2560 × 2560 px (1:1)" : "1080 × 1080 px (1:1)",
+          layout: "square-mobile",
+          aspectClass: "aspect-square",
+          maxWidthClass: "max-w-md",
+          hasViewport: false,
+          bgOptions: ["#66BEFF", "#CAE8FF", "#F3F3F1", "#FDEFA9", "#D4EFD6", "#F0C1BD"]
+        };
+      }
+
+      return {
+        size: "1089 × 421 px (표준)",
+        layout: "wide-right-cover",
+        aspectClass: "aspect-[1089/421]",
+        maxWidthClass: "max-w-3xl",
+        hasViewport: false,
+        bgOptions: ["#FFFFFF", "#CAE8FF", "#F3F3F1"]
+      };
+    }
+
+    function isDarkHexColor(hex) {
+      const clean = String(hex || "").replace("#", "");
+      if (clean.length !== 6) return false;
+      const r = parseInt(clean.slice(0, 2), 16);
+      const g = parseInt(clean.slice(2, 4), 16);
+      const b = parseInt(clean.slice(4, 6), 16);
+      const brightness = (r * 299 + g * 587 + b * 114) / 1000;
+      return brightness < 135;
+    }
+
+    function formatLinesHtml(text, fallbackText) {
+      const val = String(text || "").trim() || fallbackText;
+      return escapeHtml(val).replace(/\r?\n/g, "<br/>");
+    }
+
+    function renderYes24PreviewCanvas(item, spec, cfg, selectedBg, coverUrl) {
+      const mainEl = document.querySelector(`[data-input-main="${CSS.escape(item.rowId)}"]`);
+      const subEl = document.querySelector(`[data-input-sub="${CSS.escape(item.rowId)}"]`);
+      const mainText = mainEl ? mainEl.value : item.mainCopy;
+      const subText = subEl ? subEl.value : item.subCopy;
+      const isTwoCopy = Number(spec.copyCount) >= 2;
+      const darkBg = isDarkHexColor(selectedBg);
+      const mainColor = darkBg ? "#FFFFFF" : "#111827";
+      const subColor = darkBg ? "rgba(255,255,255,0.88)" : "#374151";
+
+      const mainHtml = formatLinesHtml(mainText, "메인 COPY를 입력해 주세요");
+      const subHtml = isTwoCopy ? formatLinesHtml(subText, "서브 COPY를 입력해 주세요") : "";
+
+      if (cfg.layout === "searchbar") {
+        return `
+          <div class="w-full max-w-2xl mx-auto bg-white border-2 border-blue-600 rounded-2xl p-4 sm:p-5 shadow-md space-y-3">
+            <div class="flex items-center justify-between text-[11px] font-bold text-slate-400">
+              <span>YES24 상단 검색창 노출 시뮬레이션</span>
+              <span>텍스트형 구좌</span>
+            </div>
+            <div class="flex items-center gap-3 px-4 py-3 rounded-full border-2 border-[#0080FF] bg-white shadow-xs">
+              <span class="text-sm font-black text-[#0080FF] shrink-0">yes24</span>
+              <span class="text-slate-300">|</span>
+              <span class="text-sm sm:text-base font-bold text-slate-800 truncate flex-1">${mainHtml}</span>
+              <span class="text-[#0080FF] font-black text-base shrink-0">🔍</span>
+            </div>
+          </div>
+        `;
+      }
+
+      if (cfg.layout === "wide-right-cover" || cfg.layout === "wide-right-cover-compact") {
+        return `
+          <div
+            class="relative w-full ${cfg.maxWidthClass} ${cfg.aspectClass} mx-auto rounded-xl border border-slate-300 shadow-lg overflow-hidden flex items-center justify-between px-6 sm:px-12 py-5 transition-colors"
+            style="background-color: ${selectedBg};"
+          >
+            <div class="flex-1 min-w-0 pr-4 sm:pr-8 space-y-2 sm:space-y-3 z-10">
+              <p class="text-lg sm:text-2xl md:text-[26px] font-black leading-tight tracking-tight break-keep" style="color: ${mainColor};">
+                ${mainHtml}
+              </p>
+              ${
+                isTwoCopy
+                  ? `<p class="text-xs sm:text-base font-medium leading-snug break-keep" style="color: ${subColor};">${subHtml}</p>`
+                  : ""
+              }
+            </div>
+            <div class="h-[74%] aspect-[3/4] shrink-0 flex items-center justify-center z-10">
+              <img
+                src="${coverUrl}"
+                alt="${escapeHtml(item.bookTitle)}"
+                class="h-full w-auto object-contain rounded shadow-md border border-black/10 bg-white"
+              />
+            </div>
+            ${
+              cfg.hasViewport
+                ? `<div class="absolute bottom-0 inset-x-0 h-[10%] bg-slate-900/80 text-sky-300 text-[10px] sm:text-[11px] font-bold px-4 flex items-center">
+                    뷰포트 (실제 노출 시 하단 일부가 가려지는 안전 여백 영역)
+                  </div>`
+                : ""
+            }
+          </div>
+        `;
+      }
+
+      if (cfg.layout === "pc-welcome-popup") {
+        return `
+          <div
+            class="relative w-full ${cfg.maxWidthClass} ${cfg.aspectClass} mx-auto rounded-xl border-8 border-black/25 shadow-xl overflow-hidden flex items-center gap-4 sm:gap-5 px-5 py-4 text-white transition-colors"
+            style="background-color: ${selectedBg};"
+          >
+            <span class="absolute top-2 right-2.5 text-[10px] font-bold opacity-75">AD</span>
+            <div class="h-[84%] aspect-[3/4] shrink-0 flex items-center justify-center">
+              <img src="${coverUrl}" alt="${escapeHtml(item.bookTitle)}" class="h-full w-auto object-contain bg-white" />
+            </div>
+            <div class="flex-1 min-w-0 space-y-2">
+              <p class="text-base sm:text-xl font-black leading-tight break-keep">${mainHtml}</p>
+              ${isTwoCopy ? `<p class="text-xs sm:text-sm font-medium text-white/90 leading-snug break-keep">${subHtml}</p>` : ""}
+              <p class="text-[11px] font-medium text-white/75 pt-1 truncate">${escapeHtml(item.bookTitle)}</p>
+            </div>
+          </div>
+        `;
+      }
+
+      if (cfg.layout === "left-cover-horizontal" || cfg.layout === "left-cover-sub-top") {
+        const subFirst = cfg.layout === "left-cover-sub-top";
+        return `
+          <div
+            class="relative w-full ${cfg.maxWidthClass} ${cfg.aspectClass} mx-auto rounded-xl border border-slate-300 shadow-lg overflow-hidden flex items-center gap-4 sm:gap-6 px-5 sm:px-7 py-3.5 transition-colors"
+            style="background-color: ${selectedBg};"
+          >
+            <div class="h-[80%] aspect-[3/4] shrink-0 flex items-center justify-center">
+              <img
+                src="${coverUrl}"
+                alt="${escapeHtml(item.bookTitle)}"
+                class="h-full w-auto object-contain rounded shadow-xs border border-black/10 bg-white"
+              />
+            </div>
+            <div class="flex-1 min-w-0 space-y-1.5">
+              ${
+                subFirst && isTwoCopy
+                  ? `<p class="text-xs sm:text-sm font-bold text-blue-600 leading-snug break-keep">${subHtml}</p>`
+                  : ""
+              }
+              <p class="text-base sm:text-xl font-black leading-tight tracking-tight break-keep" style="color: ${mainColor};">
+                ${mainHtml}
+              </p>
+              ${
+                !subFirst && isTwoCopy
+                  ? `<p class="text-xs sm:text-sm font-medium leading-snug break-keep" style="color: ${subColor};">${subHtml}</p>`
+                  : ""
+              }
+            </div>
+          </div>
+        `;
+      }
+
+      if (cfg.layout === "vertical-top-copy" || cfg.layout === "vertical-sub-first") {
+        const subFirst = cfg.layout === "vertical-sub-first";
+        return `
+          <div
+            class="relative w-full ${cfg.maxWidthClass} ${cfg.aspectClass} mx-auto rounded-xl border border-slate-300 shadow-lg overflow-hidden flex flex-col justify-between p-5 text-center transition-colors"
+            style="background-color: ${selectedBg};"
+          >
+            <div class="space-y-1.5 pt-1">
+              ${
+                subFirst && isTwoCopy
+                  ? `<p class="text-xs sm:text-sm font-bold" style="color: ${subColor};">${subHtml}</p>`
+                  : ""
+              }
+              <p class="text-base sm:text-lg font-black leading-snug break-keep" style="color: ${mainColor};">
+                ${mainHtml}
+              </p>
+              ${
+                !subFirst && isTwoCopy
+                  ? `<p class="text-xs font-medium leading-snug break-keep" style="color: ${subColor};">${subHtml}</p>`
+                  : ""
+              }
+            </div>
+            <div class="flex-1 flex items-center justify-center py-3 min-h-0">
+              <img
+                src="${coverUrl}"
+                alt="${escapeHtml(item.bookTitle)}"
+                class="max-h-full w-auto object-contain rounded shadow-md border border-black/10 bg-white"
+              />
+            </div>
+            ${
+              cfg.hasViewport
+                ? `<div class="absolute bottom-0 inset-x-0 h-[8%] bg-slate-900/80 text-sky-300 text-[10px] font-bold flex items-center justify-center">
+                    뷰포트(가려지는 부분)
+                  </div>`
+                : ""
+            }
+          </div>
+        `;
+      }
+
+      if (cfg.layout === "vertical-top-cover") {
+        return `
+          <div
+            class="relative w-full ${cfg.maxWidthClass} ${cfg.aspectClass} mx-auto rounded-xl border border-slate-300 shadow-lg overflow-hidden flex flex-col justify-between p-5 text-center transition-colors"
+            style="background-color: ${selectedBg};"
+          >
+            <div class="h-[58%] flex items-center justify-center">
+              <img
+                src="${coverUrl}"
+                alt="${escapeHtml(item.bookTitle)}"
+                class="max-h-full w-auto object-contain rounded shadow-md border border-black/10 bg-white"
+              />
+            </div>
+            <div class="space-y-1.5 pt-2">
+              <p class="text-base sm:text-lg font-black leading-snug break-keep" style="color: ${mainColor};">
+                ${mainHtml}
+              </p>
+              ${
+                isTwoCopy
+                  ? `<p class="text-xs font-medium leading-snug break-keep" style="color: ${subColor};">${subHtml}</p>`
+                  : ""
+              }
+            </div>
+          </div>
+        `;
+      }
+
+      // square-mobile (모바일 웰컴 팝업 / 앱 인트로 / 앱·웹 타겟팅)
+      return `
+        <div
+          class="relative w-full ${cfg.maxWidthClass} ${cfg.aspectClass} mx-auto rounded-2xl border border-slate-300 shadow-xl overflow-hidden flex flex-col justify-between p-6 sm:p-8 text-center transition-colors"
+          style="background-color: ${selectedBg};"
+        >
+          <span class="absolute bottom-3 right-4 text-[11px] font-bold opacity-60" style="color: ${mainColor};">AD</span>
+          <div class="space-y-2 pt-1">
+            <p class="text-xl sm:text-2xl font-black leading-tight tracking-tight break-keep" style="color: ${mainColor};">
+              ${mainHtml}
+            </p>
+            ${
+              isTwoCopy
+                ? `<p class="text-xs sm:text-sm font-semibold leading-snug break-keep" style="color: ${subColor};">${subHtml}</p>`
+                : ""
+            }
+          </div>
+          <div class="flex-1 flex items-center justify-center pt-4 min-h-0">
+            <img
+              src="${coverUrl}"
+              alt="${escapeHtml(item.bookTitle)}"
+              class="max-h-full w-auto object-contain rounded-lg shadow-lg border border-black/10 bg-white"
+            />
+          </div>
+        </div>
+      `;
+    }
+
+    async function openYes24BannerPreviewModal(rowId) {
+      const item = BANNER_ITEMS.find((x) => x.rowId === rowId);
+      if (!item) return;
+
+      const spec = getBannerSpec("YES24", item.bannerName);
+      const cfg = getYes24BannerLayoutConfig(item.bannerName);
+
+      // 동일 도서의 ISBN 찾기
+      const bookItemWithIsbn =
+        BANNER_ITEMS.find((x) => x.bookTitle === item.bookTitle && x.isbn) || item;
+      let coverUrl = getBookCoverFallbackSvg(item.bookTitle);
+      if (bookItemWithIsbn.isbn) {
+        const fetched = await fetchBookCoverByIsbn(bookItemWithIsbn.isbn);
+        if (fetched) coverUrl = fetched;
+      }
+
+      let currentBg = cfg.bgOptions[0] || "#FFFFFF";
+
+      document.getElementById("yesPreviewLogo").src = getPlatformLogoDataUri("YES24");
+      document.getElementById("yesPreviewSubBadge").textContent = `YES24 ${spec.section} · 규격 ${cfg.size}`;
+      document.getElementById("yesPreviewTitle").textContent = `${item.bannerName} — ${item.bookTitle}`;
+
+      const body = document.getElementById("yesPreviewBody");
+      const bgButtonsHtml =
+        cfg.bgOptions.length > 1
+          ? `
+            <div class="flex flex-wrap items-center gap-2 bg-white border border-slate-200 rounded-xl px-4 py-2.5">
+              <span class="text-xs font-extrabold text-slate-700 mr-1">🎨 가이드 배경색 미리보기:</span>
+              ${cfg.bgOptions
+                .map(
+                  (hex, idx) => `
+                  <button
+                    type="button"
+                    data-yes-bg="${hex}"
+                    class="w-7 h-7 rounded-full border-2 ${
+                      idx === 0 ? "border-blue-600 scale-110" : "border-slate-300"
+                    } shadow-xs transition cursor-pointer"
+                    style="background-color: ${hex};"
+                    title="${hex}"
+                  ></button>
+                `
+                )
+                .join("")}
+            </div>
+          `
+          : "";
+
+      body.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-white border border-slate-200 rounded-xl px-4 py-3 text-xs">
+          <div class="flex flex-wrap items-center gap-3">
+            <span class="font-extrabold text-slate-800">📐 배너 비율: <span class="text-blue-600">${escapeHtml(cfg.size)}</span></span>
+            <span class="text-slate-300">|</span>
+            <span class="font-bold text-slate-600">메인: ${escapeHtml(spec.mainLimit)}</span>
+            ${
+              Number(spec.copyCount) >= 2
+                ? `<span class="text-slate-300">|</span><span class="font-bold text-slate-600">서브: ${escapeHtml(spec.subLimit)}</span>`
+                : ""
+            }
+          </div>
+          <span class="text-[11px] font-semibold text-slate-400">* 실제 출고 시 디자이너가 가이드 폰트/자간에 맞춰 최종 조판합니다.</span>
+        </div>
+
+        ${bgButtonsHtml}
+
+        <div id="yesPreviewStage" class="p-4 sm:p-6 bg-slate-200/70 border border-slate-300 rounded-2xl flex items-center justify-center min-h-[260px]">
+          ${renderYes24PreviewCanvas(item, spec, cfg, currentBg, coverUrl)}
+        </div>
+      `;
+
+      body.querySelectorAll("[data-yes-bg]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          currentBg = btn.getAttribute("data-yes-bg") || "#FFFFFF";
+          body.querySelectorAll("[data-yes-bg]").forEach((b) => {
+            b.classList.remove("border-blue-600", "scale-110");
+            b.classList.add("border-slate-300");
+          });
+          btn.classList.remove("border-slate-300");
+          btn.classList.add("border-blue-600", "scale-110");
+          document.getElementById("yesPreviewStage").innerHTML = renderYes24PreviewCanvas(
+            item,
+            spec,
+            cfg,
+            currentBg,
+            coverUrl
+          );
+        });
+      });
+
+      document.getElementById("yesPreviewModal").classList.remove("hidden");
     }
 
     // =========================================================================
@@ -1576,6 +2141,11 @@
         document.getElementById("bannerDetailModal").classList.add("hidden");
       });
 
+      // YES24 배너 미리보기 모달 닫기
+      document.getElementById("btnCloseYesPreviewModal").addEventListener("click", () => {
+        document.getElementById("yesPreviewModal").classList.add("hidden");
+      });
+
       // 모달 바깥 배경 클릭 시 닫기
       document.getElementById("specModal").addEventListener("click", (e) => {
         if (e.target.id === "specModal") e.target.classList.add("hidden");
@@ -1583,12 +2153,16 @@
       document.getElementById("bannerDetailModal").addEventListener("click", (e) => {
         if (e.target.id === "bannerDetailModal") e.target.classList.add("hidden");
       });
+      document.getElementById("yesPreviewModal").addEventListener("click", (e) => {
+        if (e.target.id === "yesPreviewModal") e.target.classList.add("hidden");
+      });
 
       // ESC 키로 모달 닫기
       document.addEventListener("keydown", (e) => {
         if (e.key === "Escape") {
           document.getElementById("specModal").classList.add("hidden");
           document.getElementById("bannerDetailModal").classList.add("hidden");
+          document.getElementById("yesPreviewModal").classList.add("hidden");
           hideHoverPreview();
         }
       });
@@ -1605,8 +2179,15 @@
         }
       });
 
-      // 클릭 이벤트 위임 (저장 버튼, 배너명 상세 모달, 관리자 복사/재발급 버튼)
+      // 클릭 이벤트 위임 (저장 버튼, YES24 배너 미리보기 버튼, 배너명 상세 모달, 관리자 복사/재발급 버튼)
       document.addEventListener("click", (e) => {
+        const yesPreviewBtn = e.target.closest("[data-btn-yes-preview]");
+        if (yesPreviewBtn) {
+          const rowId = yesPreviewBtn.getAttribute("data-btn-yes-preview");
+          openYes24BannerPreviewModal(rowId);
+          return;
+        }
+
         const saveBtn = e.target.closest("[data-btn-save]");
         if (saveBtn) {
           const rowId = saveBtn.getAttribute("data-btn-save");
