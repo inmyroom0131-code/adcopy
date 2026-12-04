@@ -84,33 +84,6 @@
         </div>
       </div>
 
-      <!-- 구글 스프레드시트 Apps Script 웹앱 URL 연결 설정 -->
-      <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
-        <div class="flex items-center justify-between gap-2">
-          <label for="scriptUrlInput" class="text-xs font-extrabold text-slate-700">🔗 구글 Apps Script 웹앱 URL (배포 주소)</label>
-          <span id="scriptConnStatus" class="text-[11px] font-bold px-2 py-0.5 rounded bg-slate-200 text-slate-700">연결 확인 중...</span>
-        </div>
-        <div class="flex flex-col sm:flex-row gap-2">
-          <input
-            id="scriptUrlInput"
-            type="text"
-            placeholder="https://script.google.com/macros/s/실제배포ID/exec"
-            class="flex-1 px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-mono text-slate-800 focus:outline-none focus:border-indigo-600"
-          />
-          <button
-            id="saveScriptUrlBtn"
-            type="button"
-            class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer shrink-0"
-          >
-            URL 적용 및 재연결
-          </button>
-        </div>
-        <p class="text-[11px] text-slate-500">
-          ※ 구글 시트 &gt; <strong>확장 프로그램 &gt; Apps Script &gt; 배포 &gt; 웹 앱 URL</strong>(<code class="bg-slate-200/70 px-1 rounded">/exec</code>로 끝나는 주소)을 한 번만 입력해 저장하시면 도서별 공유 링크에도 자동 포함됩니다.
-        </p>
-      </div>
-      </div>
-
       <!-- 도서별 전용 보안 접속 URL 리스트 -->
       <div class="space-y-3">
         <div class="flex items-center justify-between">
@@ -304,19 +277,9 @@
     // =========================================================================
     // [1] 환경 설정 및 전역 상태
     // =========================================================================
-    // 실제 배포하신 구글 Apps Script 웹앱 URL(/exec)을 아래에 넣거나, 관리자 페이지(?page=admin)에서 입력·저장하세요.
-    const DEFAULT_SCRIPT_URL = "";
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxF8v7sj_KrSJVQWsTYOqK_xUtVxoQpopzcK2z2elEm5ih_TxfTY6ihWurkBmRQQlpU/exec";
     function getScriptUrl() {
-      const fromParam = (new URLSearchParams(window.location.search).get("api") || "").trim();
-      if (fromParam) {
-        try { localStorage.setItem("bookAdScriptUrl", fromParam); } catch (e) {}
-        return fromParam;
-      }
-      try {
-        const saved = (localStorage.getItem("bookAdScriptUrl") || "").trim();
-        if (saved && saved.startsWith("https://script.google.com/")) return saved;
-      } catch (e) {}
-      return DEFAULT_SCRIPT_URL;
+      return SCRIPT_URL;
     }
     const DEFAULT_PLACEHOLDER_COPY = "여기에 COPY를 입력해주세요";
 
@@ -432,38 +395,8 @@
     };
 
     // =========================================================================
-    // [2] 유틸리티 & 플랫폼 로고 SVG
+    // [2] 공통 유틸리티, 서점 로고 SVG, 배너 규격 및 PDF 페이지 매칭
     // =========================================================================
-    function normalizePlatformKey(raw) {
-      const s = String(raw || "").trim().toUpperCase();
-      if (s.includes("YES") || s.includes("예스")) return "YES24";
-      if (s.includes("ALADIN") || s.includes("알라딘")) return "알라딘";
-      if (s.includes("KYOBO") || s.includes("교보")) return "교보문고";
-      return String(raw || "YES24").trim();
-    }
-
-    function getPlatformLogoDataUri(platform) {
-      const key = normalizePlatformKey(platform);
-      let svg = "";
-      if (key === "YES24") {
-        svg = `<svg xmlns="http://www.w3.org/2000/svg" width="96" height="32" viewBox="0 0 96 32">
-          <rect width="96" height="32" rx="8" fill="#EFF6FF"/>
-          <text x="48" y="22" text-anchor="middle" font-family="Arial, sans-serif" font-weight="900" font-size="16" fill="#1D4ED8">yes24</text>
-        </svg>`;
-      } else if (key === "알라딘") {
-        svg = `<svg xmlns="http://www.w3.org/2000/svg" width="96" height="32" viewBox="0 0 96 32">
-          <rect width="96" height="32" rx="8" fill="#FDF2F8"/>
-          <text x="48" y="22" text-anchor="middle" font-family="Malgun Gothic, sans-serif" font-weight="900" font-size="15" fill="#BE185D">알라딘</text>
-        </svg>`;
-      } else {
-        svg = `<svg xmlns="http://www.w3.org/2000/svg" width="112" height="32" viewBox="0 0 112 32">
-          <rect width="112" height="32" rx="8" fill="#ECFDF5"/>
-          <text x="56" y="21" text-anchor="middle" font-family="Malgun Gothic, sans-serif" font-weight="900" font-size="14" fill="#047857">KYOBO 교보문고</text>
-        </svg>`;
-      }
-      return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
-    }
-
     function escapeHtml(str) {
       return String(str ?? "")
         .replace(/&/g, "&amp;")
@@ -473,28 +406,68 @@
         .replace(/'/g, "&#39;");
     }
 
-    function countChars(text, includeSpaces = true) {
-      const clean = String(text || "").replace(/\r?\n/g, "");
-      if (includeSpaces) return clean.length;
-      return clean.replace(/\s+/g, "").length;
+    function normalizePlatformKey(raw) {
+      const s = String(raw || "").trim().toUpperCase();
+      if (s.includes("YES") || s.includes("예스")) return "YES24";
+      if (s.includes("ALADIN") || s.includes("알라딘")) return "알라딘";
+      if (s.includes("KYOBO") || s.includes("교보")) return "교보문고";
+      return String(raw || "YES24").trim();
+    }
+
+    function getPlatformLogoDataUri(platform) {
+      const pKey = normalizePlatformKey(platform);
+      let svg = "";
+      if (pKey === "YES24") {
+        svg = `<svg xmlns="http://www.w3.org/2000/svg" width="96" height="32" viewBox="0 0 96 32">
+          <rect width="96" height="32" rx="7" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1.2"/>
+          <circle cx="16" cy="11" r="2.2" fill="#0080FF"/>
+          <circle cx="23" cy="11" r="2.2" fill="#0080FF"/>
+          <text x="53" y="21" text-anchor="middle" font-family="Arial Black, sans-serif" font-weight="900" font-size="14" fill="#0066CC">yes24</text>
+        </svg>`;
+      } else if (pKey === "알라딘") {
+        svg = `<svg xmlns="http://www.w3.org/2000/svg" width="96" height="32" viewBox="0 0 96 32">
+          <rect width="96" height="32" rx="7" fill="#FDF2F8" stroke="#FBCFE8" stroke-width="1.2"/>
+          <text x="48" y="21" text-anchor="middle" font-family="Malgun Gothic, sans-serif" font-weight="900" font-size="14" fill="#D81B60">알라딘</text>
+        </svg>`;
+      } else {
+        svg = `<svg xmlns="http://www.w3.org/2000/svg" width="106" height="32" viewBox="0 0 106 32">
+          <rect width="106" height="32" rx="7" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1.2"/>
+          <circle cx="16" cy="16" r="4" fill="#4DAC27"/>
+          <text x="61" y="21" text-anchor="middle" font-family="Malgun Gothic, sans-serif" font-weight="900" font-size="13.5" fill="#1E3A8A">교보문고</text>
+        </svg>`;
+      }
+      return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
+    }
+
+    function countChars(text, countSpaces = true) {
+      const normalized = String(text || "").replace(/\r?\n/g, "");
+      if (countSpaces) return normalized.length;
+      return normalized.replace(/\s+/g, "").length;
+    }
+
+    function normalizeBannerName(name) {
+      return String(name || "")
+        .replace(/\[[^\]]*\]/g, "")
+        .replace(/\([^)]*\)/g, "")
+        .replace(/[\s·ㆍ\-_/]/g, "")
+        .toLowerCase()
+        .trim();
     }
 
     function findBannerSpec(platform, bannerName) {
       const pKey = normalizePlatformKey(platform);
-      const bClean = String(bannerName || "").replace(/\s+/g, "").toLowerCase();
+      const targetNorm = normalizeBannerName(bannerName);
       const candidates = state.specs.filter((s) => normalizePlatformKey(s.platform) === pKey);
 
-      let exact = candidates.find(
-        (s) => s.bannerName.replace(/\s+/g, "").toLowerCase() === bClean
-      );
-      if (exact) return exact;
+      let matched = candidates.find((s) => normalizeBannerName(s.bannerName) === targetNorm);
+      if (!matched && targetNorm) {
+        matched = candidates.find((s) => {
+          const sNorm = normalizeBannerName(s.bannerName);
+          return sNorm && (sNorm.includes(targetNorm) || targetNorm.includes(sNorm));
+        });
+      }
 
-      let partial = candidates.find((s) => {
-        const sc = s.bannerName.replace(/\s+/g, "").toLowerCase();
-        return bClean.includes(sc) || sc.includes(bClean);
-      });
-      if (partial) return partial;
-
+      if (matched) return matched;
       return {
         platform: pKey,
         section: "일반",
@@ -509,103 +482,90 @@
         countSpaces: true,
         mainCountSpaces: true,
         subCountSpaces: true,
-        note: "기본 배너 규격 (공백포함)"
+        note: "기본 권장 규격 (공백포함)"
       };
     }
 
     function findMatchingPdfPage(platform, bannerName) {
       const pKey = normalizePlatformKey(platform);
       const pages = state.pdfPages[pKey] || [];
-      if (!pages.length) return null;
+      if (pages.length === 0) return null;
+
+      const targetNorm = normalizeBannerName(bannerName);
+      if (!targetNorm) return pages[0];
+
+      const exactPage = pages.find((pg) => {
+        const textNorm = normalizeBannerName(pg.text);
+        return textNorm.includes(targetNorm);
+      });
+      if (exactPage) return exactPage;
 
       const tokens = String(bannerName || "")
-        .replace(/\[.*?\]/g, "")
-        .replace(/\(.*?\)/g, "")
-        .trim()
-        .split(/\s+/)
+        .replace(/\[[^\]]*\]|\([^)]*\)/g, " ")
+        .split(/[\s·ㆍ\-_/]+/)
+        .map((t) => t.trim().toLowerCase())
         .filter((t) => t.length >= 2);
 
-      const fullCompact = String(bannerName || "")
-        .replace(/\[.*?\]/g, "")
-        .replace(/\(.*?\)/g, "")
-        .replace(/\s+/g, "")
-        .toLowerCase();
-
-      let best = null;
+      let bestPage = null;
       let bestScore = 0;
-
       pages.forEach((pg) => {
-        const txtCompact = String(pg.text || "").replace(/\s+/g, "").toLowerCase();
+        const lowerText = String(pg.text || "").toLowerCase();
         let score = 0;
-        if (fullCompact && txtCompact.includes(fullCompact)) score += 10;
         tokens.forEach((tk) => {
-          if (txtCompact.includes(tk.toLowerCase())) score += 2;
+          if (lowerText.includes(tk)) score += tk.length;
         });
         if (score > bestScore) {
           bestScore = score;
-          best = pg;
+          bestPage = pg;
         }
       });
 
-      return bestScore >= 2 ? best : null;
+      return bestScore > 0 ? bestPage : null;
     }
 
     function detectCopyLinesFromPdf(platform, bannerName, spec) {
-      let mainLines = Number(spec.mainLines || 1);
-      let subLines = Number(spec.subLines || 0);
-      let mainCountSpaces = spec.mainCountSpaces !== undefined ? Boolean(spec.mainCountSpaces) : Boolean(spec.countSpaces ?? true);
-      let subCountSpaces = spec.subCountSpaces !== undefined ? Boolean(spec.subCountSpaces) : Boolean(spec.countSpaces ?? true);
-
-      const matched = findMatchingPdfPage(platform, bannerName);
-      if (matched && matched.text) {
-        const t = matched.text.replace(/\s+/g, "");
-        if (/메인.{0,12}(2줄|두줄|3줄)/.test(t)) mainLines = 2;
-        if (/메인.{0,12}(1줄|한줄)/.test(t)) mainLines = 1;
-        if (/서브.{0,12}(2줄|두줄)/.test(t)) subLines = 2;
-        if (/서브.{0,12}(1줄|한줄)/.test(t)) subLines = 1;
-        if (/메인.{0,15}공백제외/.test(t)) mainCountSpaces = false;
-        if (/메인.{0,15}공백포함/.test(t)) mainCountSpaces = true;
-        if (/서브.{0,15}공백제외/.test(t)) subCountSpaces = false;
-        if (/서브.{0,15}공백포함/.test(t)) subCountSpaces = true;
-      }
-
-      return { mainLines, subLines, mainCountSpaces, subCountSpaces };
+      return {
+        mainLines: Number(spec.mainLines || 1),
+        subLines: Number(spec.subLines || 0),
+        mainCountSpaces: spec.mainCountSpaces !== false,
+        subCountSpaces: spec.subCountSpaces !== false
+      };
     }
 
+    let toastTimer = null;
     function showToast(msg, isError = false) {
       const el = document.getElementById("toastMessage");
       if (!el) return;
       el.textContent = msg;
-      el.className = `fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-2xl text-xs sm:text-sm font-bold shadow-xl border transition ${
+      el.className = `fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-2xl text-xs sm:text-sm font-bold shadow-xl border ${
         isError
           ? "bg-rose-900 text-white border-rose-700"
           : "bg-slate-900 text-white border-slate-700"
       }`;
       el.classList.remove("hidden");
-      clearTimeout(window.__toastTimer);
-      window.__toastTimer = setTimeout(() => {
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
         el.classList.add("hidden");
-      }, 3000);
+      }, 3200);
     }
 
-    function copyTextToClipboard(text) {
-      const ta = document.createElement("textarea");
-      ta.value = text;
-      ta.style.position = "fixed";
-      ta.style.left = "-9999px";
-      document.body.appendChild(ta);
-      ta.select();
+    async function copyTextToClipboard(text) {
       try {
-        document.execCommand("copy");
-        showToast("📋 링크가 클립보드에 복사되었습니다.");
+        await navigator.clipboard.writeText(text);
+        showToast("📋 도서 전용 접속 URL이 클립보드에 복사되었습니다!");
       } catch (e) {
-        showToast("복사에 실패했습니다. 직접 주소를 선택해 복사해 주세요.", true);
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+        showToast("📋 도서 전용 접속 URL이 복사되었습니다!");
       }
-      document.body.removeChild(ta);
     }
 
     // =========================================================================
-    // [3] 도서 표지 자동 조회 (ISBN 기반)
+    // [3] 도서 표지 자동 조회 (ISBN 기반 - 교보문고/Google Books 다중 폴백)
     // =========================================================================
     function getBookFallbackSvg(title) {
       const shortTitle = String(title || "도서").slice(0, 10);
@@ -624,16 +584,19 @@
       return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
     }
 
-    async function hydrateBookCovers() {
-      const imgs = document.querySelectorAll("img[data-book-isbn]");
-      for (const img of imgs) {
-        const isbn = (img.dataset.bookIsbn || "").trim();
-        const title = img.dataset.bookTitle || "";
-        if (!isbn) continue;
-        if (state.bookCovers[isbn]) {
-          img.src = state.bookCovers[isbn];
-          continue;
-        }
+    function getKyoboCoverUrl(isbn) {
+      const clean = String(isbn || "").replace(/[^0-9Xx]/g, "").trim();
+      if (!clean) return "";
+      return `https://contents.kyobobook.co.kr/sih/fit-in/300x0/pdt/${clean}.jpg`;
+    }
+
+    async function handleBookCoverError(img) {
+      const isbn = (img.dataset.bookIsbn || "").trim();
+      const title = img.dataset.bookTitle || "";
+      const step = Number(img.dataset.fallbackStep || "0");
+
+      if (step === 0 && isbn) {
+        img.dataset.fallbackStep = "1";
         try {
           const res = await fetch(`https://www.googleapis.com/books/v1/volumes?q=isbn:${encodeURIComponent(isbn)}`);
           const data = await res.json();
@@ -642,8 +605,37 @@
             const secureUrl = thumb.replace(/^http:/, "https:");
             state.bookCovers[isbn] = secureUrl;
             img.src = secureUrl;
+            return;
           }
         } catch (e) {}
+      }
+
+      if (step <= 1 && title) {
+        img.dataset.fallbackStep = "2";
+        try {
+          const res = await fetch(`https://www.googleapis.com/books/v1/volumes?q=intitle:${encodeURIComponent(title)}&maxResults=1`);
+          const data = await res.json();
+          const thumb = data?.items?.[0]?.volumeInfo?.imageLinks?.thumbnail;
+          if (thumb) {
+            const secureUrl = thumb.replace(/^http:/, "https:");
+            img.src = secureUrl;
+            return;
+          }
+        } catch (e) {}
+      }
+
+      img.onerror = null;
+      img.src = getBookFallbackSvg(title);
+    }
+
+    async function hydrateBookCovers() {
+      const imgs = document.querySelectorAll("img[data-book-isbn]");
+      for (const img of imgs) {
+        const isbn = (img.dataset.bookIsbn || "").trim();
+        const title = img.dataset.bookTitle || "";
+        if (!isbn && title) {
+          handleBookCoverError(img);
+        }
       }
     }
 
@@ -726,8 +718,8 @@
         bookIndex++;
 
         const firstIsbn = rows.find((r) => r.isbn)?.isbn || "";
-        const coverSrc = firstIsbn && state.bookCovers[firstIsbn]
-          ? state.bookCovers[firstIsbn]
+        const coverSrc = firstIsbn
+          ? state.bookCovers[firstIsbn] || getKyoboCoverUrl(firstIsbn)
           : getBookFallbackSvg(bookTitle);
 
         const completedCount = rows.filter(
@@ -744,7 +736,7 @@
                   src="${coverSrc}"
                   data-book-isbn="${escapeHtml(firstIsbn)}"
                   data-book-title="${escapeHtml(bookTitle)}"
-                  onerror="this.onerror=null;this.src='${getBookFallbackSvg(bookTitle)}';"
+                  onerror="handleBookCoverError(this)"
                   alt="${escapeHtml(bookTitle)}"
                   class="w-16 h-22 sm:w-20 sm:h-28 object-cover rounded-xl shadow-md border border-white shrink-0 bg-white"
                 />
@@ -1528,7 +1520,6 @@
         }
 
         const baseUrl = `${window.location.origin}${window.location.pathname}`;
-        const currentApi = getScriptUrl();
         container.innerHTML = data.bookTokens
           .map((bt) => {
             const shareParams = new URLSearchParams({
@@ -1536,7 +1527,6 @@
               book: bt.bookTitle,
               key: bt.token
             });
-            if (currentApi) shareParams.set("api", currentApi);
             const shareUrl = `${baseUrl}?${shareParams.toString()}`;
             return `
               <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-2.5">
@@ -1603,23 +1593,7 @@
     }
 
     async function loadSheetData() {
-      const connBadge = document.getElementById("scriptConnStatus");
       const scriptUrl = getScriptUrl();
-      if (!scriptUrl) {
-        if (connBadge) {
-          connBadge.textContent = "⚠️ 웹앱 URL 미설정";
-          connBadge.className = "text-[11px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800";
-        }
-        state.accessDeniedMessage = state.isAdmin
-          ? ""
-          : "구글 스프레드시트 연결 주소가 설정되지 않았습니다. 관리자에게 도서 전용 링크를 다시 요청해 주세요.";
-        state.items = [];
-        renderApp();
-        if (state.isAdmin) {
-          showToast("관리자 제어판 상단에 구글 Apps Script 웹앱 URL(/exec)을 입력 후 [URL 적용 및 재연결]을 눌러주세요.", true);
-        }
-        return;
-      }
       try {
         const query = new URLSearchParams({
           week: state.weekTab,
@@ -1638,12 +1612,7 @@
         try {
           data = JSON.parse(text);
         } catch (parseErr) {
-          throw new Error("Apps Script 응답이 JSON이 아닙니다. 웹앱 배포 URL과 '모든 사용자(Anyone)' 액세스 권한을 확인해 주세요.");
-        }
-
-        if (connBadge) {
-          connBadge.textContent = "✅ 구글시트 정상 연결됨";
-          connBadge.className = "text-[11px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800";
+          throw new Error("Apps Script 응답이 JSON이 아닙니다. 웹앱 배포 상태를 확인해 주세요.");
         }
 
         if (Array.isArray(data?.availableWeeks) && data.availableWeeks.length > 0) {
@@ -1674,10 +1643,6 @@
         state.items = Array.isArray(data.items) ? data.items : [];
         renderApp();
       } catch (err) {
-        if (connBadge) {
-          connBadge.textContent = "❌ 연결 오류";
-          connBadge.className = "text-[11px] font-bold px-2 py-0.5 rounded bg-rose-100 text-rose-800";
-        }
         showToast("구글 시트 연결 오류: " + err.message, true);
         state.items = [];
         renderApp();
@@ -1739,21 +1704,6 @@
       if (state.isAdmin) {
         const adminPanel = document.getElementById("adminPanel");
         if (adminPanel) adminPanel.classList.remove("hidden");
-
-        const scriptInput = document.getElementById("scriptUrlInput");
-        if (scriptInput) scriptInput.value = getScriptUrl();
-
-        document.getElementById("saveScriptUrlBtn")?.addEventListener("click", async () => {
-          const val = (scriptInput?.value || "").trim();
-          if (!val.startsWith("https://script.google.com/")) {
-            showToast("올바른 구글 Apps Script 웹앱 URL(https://script.google.com/...)을 입력해 주세요.", true);
-            return;
-          }
-          try { localStorage.setItem("bookAdScriptUrl", val); } catch (e) {}
-          showToast("🔗 새 웹앱 URL이 저장되었습니다. 데이터를 다시 불러옵니다...");
-          await Promise.all([loadSheetData(), loadPdfPagesFromSheet()]);
-          await loadAdminBookTokens();
-        });
 
         document.getElementById("adminWeekSelect")?.addEventListener("change", async (e) => {
           state.weekTab = e.target.value;
