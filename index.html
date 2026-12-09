@@ -221,7 +221,8 @@
   <!-- 배너명 마우스 호버 미니 프리뷰 -->
   <div
     id="hoverPreviewPopup"
-    class="hidden fixed z-50 pointer-events-none bg-white border-2 border-slate-800 rounded-2xl shadow-2xl p-3.5 max-w-sm w-80 transition-opacity duration-150"
+    class="hidden fixed z-50 pointer-events-none bg-white border-2 border-slate-800 rounded-2xl shadow-2xl p-3.5 max-w-[92vw] transition-all duration-150"
+    style="width: 360px;"
   >
     <div class="flex items-center justify-between gap-2 mb-2 pb-1.5 border-b border-slate-100">
       <div class="flex items-center gap-1.5 min-w-0">
@@ -230,7 +231,7 @@
       </div>
       <span class="text-[10px] font-bold text-blue-600 shrink-0">클릭 시 확대</span>
     </div>
-    <div id="hoverPreviewBody" class="rounded-xl overflow-hidden bg-slate-50 border border-slate-200 flex items-center justify-center min-h-[120px]"></div>
+    <div id="hoverPreviewBody" class="rounded-xl overflow-hidden bg-slate-50 border border-slate-200 flex items-center justify-center min-h-[110px]"></div>
     <p id="hoverPreviewNote" class="text-[11px] font-semibold text-slate-600 mt-2 leading-snug"></p>
   </div>
 
@@ -239,7 +240,7 @@
     id="bannerDetailModal"
     class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6"
   >
-    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-5xl max-h-[94vh] flex flex-col overflow-hidden">
+    <div id="bannerDetailDialog" class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-5xl max-h-[94vh] flex flex-col overflow-hidden transition-all">
       <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between gap-3 shrink-0">
         <div class="flex items-center gap-2.5 min-w-0">
           <img id="detailPlatformLogo" src="" alt="" class="w-7 h-7 rounded-md bg-white p-0.5 object-contain shrink-0" />
@@ -374,7 +375,7 @@
     // 1. 전역 설정 및 배포된 Google Apps Script 웹앱 URL
     // =========================================================================
     const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxF8v7sj_KrSJVQWsTYOqK_xUtVxoQpopzcK2z2elEm5ih_TxfTY6ihWurkBmRQQlpU/exec";
-    const SPEC_STORAGE_KEY = "book_banner_specs_v2026_12_v4";
+    const SPEC_STORAGE_KEY = "book_banner_specs_v2026_12_v5";
 
     if (window.pdfjsLib) {
       pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
@@ -458,36 +459,36 @@
         { section: "모바일", bannerName: "모바일 상품페이지 상단", copyCount: 1, mainMax: 20, mainLines: 2, excludeSpace: false, mainLimit: "20자 이내 카피", subMax: 0, subLines: 0, subLimit: "없음 (1 COPY)", pdfPage: 21, note: "모바일 도서 상세 상단 배너 (5구좌)" }
       ],
       "교보문고": [
-        { section: "PC 검색창", bannerName: "[PC] 검색창 텍스트배너", copyCount: 1, mainMax: 16, mainLines: 1, excludeSpace: false, mainLimit: "1줄 16자 이내", subMax: 0, subLines: 0, subLimit: "없음 (1 COPY)", pdfPage: 6, cropBox: { x: 0.44, y: 0.22, w: 0.50, h: 0.56 }, note: "PC 통합검색창 상단 텍스트 배너 · 띄어쓰기 포함 기준" },
-        { section: "MO 검색창", bannerName: "[모바일] 검색창 텍스트배너", copyCount: 2, mainMax: 14, mainLines: 1, excludeSpace: false, mainLimit: "1줄 14자 이내 (최소 10자)", subMax: 14, subLines: 1, subLimit: "1줄 14자 이내 (10자 이상 권장)", pdfPage: 30, cropBox: { x: 0.44, y: 0.22, w: 0.50, h: 0.60 }, note: "750*120px · 모바일 검색어 입력창 배너 · 띄어쓰기 포함 기준" },
-        { section: "PC 웰컴", bannerName: "[PC] 웰컴 중간 좌상단 배너", copyCount: 2, mainMax: 20, mainLines: 2, excludeSpace: false, mainLimit: "최대 2줄 20자 이내", subMax: 24, subLines: 1, subLimit: "1줄 24자 이내", pdfPage: 12, cropBox: { x: 0.44, y: 0.22, w: 0.50, h: 0.60 }, note: "595*180px · PC 웰컴 중간 좌상단 배너 · 띄어쓰기 포함 기준" },
-        { section: "MO 웰컴", bannerName: "[모바일] 웰컴 와이드 배너", copyCount: 2, mainMax: 20, mainLines: 2, excludeSpace: false, mainLimit: "최대 2줄 20자 이내", subMax: 22, subLines: 1, subLimit: "1줄 22자 이내", pdfPage: 15, cropBox: { x: 0.44, y: 0.22, w: 0.50, h: 0.60 }, note: "670*260px · 모바일 웰컴 와이드 배너 · 띄어쓰기 포함 기준" },
-        { section: "PC 웰컴", bannerName: "[PC] 웰컴 팝업 배너 (1200*176)", copyCount: 2, mainMax: 24, mainLines: 1, excludeSpace: false, mainLimit: "1줄 24자 이내", subMax: 28, subLines: 1, subLimit: "1줄 28자 이내", pdfPage: 7, cropBox: { x: 0.44, y: 0.22, w: 0.50, h: 0.60 }, note: "1200*176px · 띄어쓰기 포함 기준" },
-        { section: "MO 웰컴", bannerName: "[MO] 모바일 웰컴 팝업 배너 (750*400)", copyCount: 2, mainMax: 18, mainLines: 2, excludeSpace: false, mainLimit: "최대 2줄 18자 이내", subMax: 20, subLines: 1, subLimit: "1줄 20자 이내", pdfPage: 8, cropBox: { x: 0.44, y: 0.22, w: 0.50, h: 0.60 }, note: "750*400px · 띄어쓰기 포함 기준" },
-        { section: "PC 웰컴", bannerName: "[PC] 발견의 기쁨 (890*380)", copyCount: 2, mainMax: 22, mainLines: 2, excludeSpace: false, mainLimit: "1줄 12자 / 2줄 최대 22자 이내", subMax: 40, subLines: 2, subLimit: "2줄까지 띄어쓰기 포함 40자 이내", pdfPage: 9, cropBox: { x: 0.44, y: 0.22, w: 0.50, h: 0.60 }, note: "890*380px · 메인 1줄 시 12자 이내 권장" },
-        { section: "MO 웰컴", bannerName: "[MO] 모바일 웰컴 메인 배너 (750*520)", copyCount: 1, mainMax: 21, mainLines: 3, excludeSpace: false, mainLimit: "최대 3줄, 띄어쓰기 포함 21자 이내", subMax: 0, subLines: 0, subLimit: "없음 (1 COPY)", pdfPage: 10, cropBox: { x: 0.44, y: 0.22, w: 0.50, h: 0.60 }, note: "750*520px · 1 COPY 최대 3줄 구성" },
-        { section: "PC 웰컴", bannerName: "[PC] 웰컴 메인 좌/우상단 배너 (595*180)", copyCount: 2, mainMax: 20, mainLines: 2, excludeSpace: false, mainLimit: "최대 2줄 20자 이내", subMax: 24, subLines: 1, subLimit: "1줄 24자 이내", pdfPage: 11, cropBox: { x: 0.44, y: 0.22, w: 0.50, h: 0.60 }, note: "595*180px · 띄어쓰기 포함 기준" },
-        { section: "PC 웰컴", bannerName: "[PC] 웰컴 중간 좌/우상단 배너 (595*180)", copyCount: 2, mainMax: 20, mainLines: 2, excludeSpace: false, mainLimit: "최대 2줄 20자 이내", subMax: 24, subLines: 1, subLimit: "1줄 24자 이내", pdfPage: 12, cropBox: { x: 0.44, y: 0.22, w: 0.50, h: 0.60 }, note: "595*180px · 띄어쓰기 포함 기준" },
-        { section: "PC 웰컴", bannerName: "[PC] 웰컴 빅 와이드 배너 (1200*150)", copyCount: 2, mainMax: 30, mainLines: 1, excludeSpace: false, mainLimit: "1줄 30자 이내", subMax: 30, subLines: 1, subLimit: "1줄 30자 이내", pdfPage: 13, cropBox: { x: 0.44, y: 0.22, w: 0.50, h: 0.60 }, note: "1200*150px · 띄어쓰기 포함 기준" },
-        { section: "MO 웰컴", bannerName: "[MO] 모바일 웰컴 상단 / 중간 배너 (670*260)", copyCount: 2, mainMax: 20, mainLines: 2, excludeSpace: false, mainLimit: "최대 2줄 20자 이내", subMax: 22, subLines: 1, subLimit: "1줄 22자 이내", pdfPage: 14, cropBox: { x: 0.44, y: 0.22, w: 0.50, h: 0.60 }, note: "670*260px · 띄어쓰기 포함 기준" },
-        { section: "MO 웰컴", bannerName: "[MO] 모바일 웰컴 와이드 배너 (670*260)", copyCount: 2, mainMax: 20, mainLines: 2, excludeSpace: false, mainLimit: "최대 2줄 20자 이내", subMax: 22, subLines: 1, subLimit: "1줄 22자 이내", pdfPage: 15, cropBox: { x: 0.44, y: 0.22, w: 0.50, h: 0.60 }, note: "670*260px · 띄어쓰기 포함 기준" },
-        { section: "PC 베스트", bannerName: "[PC] 베스트셀러 팝업 배너 (1200*176)", copyCount: 2, mainMax: 24, mainLines: 1, excludeSpace: false, mainLimit: "1줄 24자 이내", subMax: 28, subLines: 1, subLimit: "1줄 28자 이내", pdfPage: 16, cropBox: { x: 0.44, y: 0.22, w: 0.50, h: 0.60 }, note: "1200*176px · 띄어쓰기 포함 기준" },
-        { section: "MO 베스트", bannerName: "[MO] 모바일 베스트셀러 팝업 배너 (750*400)", copyCount: 2, mainMax: 18, mainLines: 2, excludeSpace: false, mainLimit: "최대 2줄 18자 이내", subMax: 20, subLines: 1, subLimit: "1줄 20자 이내", pdfPage: 17, cropBox: { x: 0.44, y: 0.22, w: 0.50, h: 0.60 }, note: "750*400px · 띄어쓰기 포함 기준" },
-        { section: "PC 베스트", bannerName: "[PC] 베스트셀러 메인 배너 (984*150)", copyCount: 2, mainMax: 30, mainLines: 1, excludeSpace: false, mainLimit: "1줄 30자 이내", subMax: 30, subLines: 1, subLimit: "1줄 30자 이내", pdfPage: 18, cropBox: { x: 0.44, y: 0.22, w: 0.50, h: 0.60 }, note: "984*150px · 띄어쓰기 포함 기준" },
-        { section: "MO 베스트", bannerName: "[MO] 모바일 베스트셀러 메인 배너 (670*300)", copyCount: 2, mainMax: 18, mainLines: 2, excludeSpace: false, mainLimit: "최대 2줄 18자 이내", subMax: 20, subLines: 1, subLimit: "1줄 20자 이내", pdfPage: 19, cropBox: { x: 0.44, y: 0.22, w: 0.50, h: 0.60 }, note: "670*300px · 띄어쓰기 포함 기준" },
-        { section: "PC 국내", bannerName: "[PC] 국내 메인 배너 (488*152)", copyCount: 2, mainMax: 18, mainLines: 2, excludeSpace: false, mainLimit: "최대 2줄 18자 이내", subMax: 20, subLines: 1, subLimit: "1줄 20자 이내", pdfPage: 20, cropBox: { x: 0.44, y: 0.22, w: 0.50, h: 0.60 }, note: "488*152px · 띄어쓰기 포함 기준" },
-        { section: "PC 인물/작품", bannerName: "[PC] 인물&작품 메인 배너 (324*144)", copyCount: 2, mainMax: 16, mainLines: 2, excludeSpace: false, mainLimit: "최대 2줄 16자 이내", subMax: 18, subLines: 1, subLimit: "1줄 18자 이내", pdfPage: 21, cropBox: { x: 0.44, y: 0.22, w: 0.50, h: 0.60 }, note: "324*144px · 띄어쓰기 포함 기준" },
-        { section: "MO 국내/분야", bannerName: "[MO] 모바일 국내 메인 / 인물&작품 / 카테고리 분야 배너 (670*188)", copyCount: 2, mainMax: 22, mainLines: 1, excludeSpace: false, mainLimit: "1줄 22자 이내", subMax: 24, subLines: 1, subLimit: "1줄 24자 이내", pdfPage: 22, cropBox: { x: 0.44, y: 0.22, w: 0.50, h: 0.60 }, note: "670*188px · 띄어쓰기 포함 기준" },
-        { section: "PC 카테고리", bannerName: "[PC] 카테고리 분야 배너 (170*285)", copyCount: 2, mainMax: 16, mainLines: 2, excludeSpace: false, mainLimit: "최대 2줄 16자 이내", subMax: 16, subLines: 1, subLimit: "1줄 16자 이내", pdfPage: 23, cropBox: { x: 0.44, y: 0.22, w: 0.50, h: 0.60 }, note: "170*285px · 띄어쓰기 포함 기준" },
-        { section: "PC 장바구니", bannerName: "[PC] 장바구니 페이지 배너 (68*248)", copyCount: 1, mainMax: 16, mainLines: 4, excludeSpace: false, mainLimit: "최대 4줄 16자 이내", subMax: 0, subLines: 0, subLimit: "없음 (1 COPY)", pdfPage: 24, cropBox: { x: 0.44, y: 0.22, w: 0.50, h: 0.60 }, note: "68*248px · 1 COPY 최대 4줄 구성" },
-        { section: "PC 상품상세", bannerName: "[PC] 상품상세 추천 배너 (330*179)", copyCount: 2, mainMax: 18, mainLines: 2, excludeSpace: false, mainLimit: "최대 2줄 18자 이내", subMax: 24, subLines: 2, subLimit: "최대 2줄 24자 이내", pdfPage: 25, cropBox: { x: 0.44, y: 0.22, w: 0.50, h: 0.60 }, note: "330*179px · 띄어쓰기 포함 기준" },
-        { section: "MO 상품상세", bannerName: "[MO] 모바일 상품상세 추천 배너 (670*300)", copyCount: 2, mainMax: 18, mainLines: 2, excludeSpace: false, mainLimit: "최대 2줄 18자 이내", subMax: 20, subLines: 1, subLimit: "1줄 20자 이내", pdfPage: 26, cropBox: { x: 0.44, y: 0.22, w: 0.50, h: 0.60 }, note: "670*300px · 띄어쓰기 포함 기준" },
-        { section: "PC 캐스팅/주문", bannerName: "[PC] 캐스팅 상세 / 주문완료 페이지 배너 (750*130)", copyCount: 1, mainMax: 44, mainLines: 2, excludeSpace: false, mainLimit: "2줄 44자 이내", subMax: 0, subLines: 0, subLimit: "없음 (1 COPY)", pdfPage: 27, cropBox: { x: 0.44, y: 0.22, w: 0.50, h: 0.60 }, note: "750*130px · 1 COPY 구성" },
-        { section: "MO 캐스팅/주문", bannerName: "[MO] 모바일 캐스팅 상세 / 주문완료 페이지 배너 (670*200)", copyCount: 1, mainMax: 36, mainLines: 2, excludeSpace: false, mainLimit: "2줄 36자 이내", subMax: 0, subLines: 0, subLimit: "없음 (1 COPY)", pdfPage: 28, cropBox: { x: 0.44, y: 0.22, w: 0.50, h: 0.60 }, note: "670*200px · 1 COPY 구성" },
-        { section: "MO 앱종료", bannerName: "[MO] 모바일 앱 종료 팝업 배너 (515*514)", copyCount: 2, mainMax: 16, mainLines: 2, excludeSpace: false, mainLimit: "최대 2줄 16자 이내", subMax: 16, subLines: 1, subLimit: "1줄 16자 이내", pdfPage: 29, cropBox: { x: 0.44, y: 0.22, w: 0.50, h: 0.60 }, note: "515*514px · 띄어쓰기 포함 기준" },
-        { section: "MO 검색창", bannerName: "[MO] 모바일 검색어 입력창 배너 (750*120)", copyCount: 2, mainMax: 14, mainLines: 1, excludeSpace: false, mainLimit: "1줄 14자 이내 (최소 10자)", subMax: 14, subLines: 1, subLimit: "1줄 14자 이내 (10자 이상 권장)", pdfPage: 30, cropBox: { x: 0.44, y: 0.22, w: 0.50, h: 0.60 }, note: "750*120px · 띄어쓰기 포함 기준" },
-        { section: "MO 웰컴스페셜", bannerName: "[MO] 모바일 웰컴 스페셜 배너 (670*180)", copyCount: 2, mainMax: 14, mainLines: 1, excludeSpace: false, mainLimit: "1줄 14자 이내", subMax: 14, subLines: 1, subLimit: "1줄 14자 이내", pdfPage: 31, cropBox: { x: 0.44, y: 0.22, w: 0.50, h: 0.60 }, note: "670*180px · 띄어쓰기 포함 기준" },
-        { section: "MO 스플래시", bannerName: "[MO] 모바일 스플래시 배너 (540*1180)", copyCount: 2, mainMax: 14, mainLines: 1, excludeSpace: false, mainLimit: "1줄 14자 이내", subMax: 14, subLines: 1, subLimit: "1줄 14자 이내", pdfPage: 32, cropBox: { x: 0.44, y: 0.22, w: 0.50, h: 0.60 }, note: "540*1180px · 띄어쓰기 포함 기준" }
+        { section: "PC 검색창", bannerName: "[PC] 검색창 텍스트배너", copyCount: 1, mainMax: 16, mainLines: 1, excludeSpace: false, mainLimit: "1줄 16자 이내", subMax: 0, subLines: 0, subLimit: "없음 (1 COPY)", pdfPage: 7, cropBox: { x: 0.16, y: 0.34, w: 0.48, h: 0.14 }, note: "PC 통합검색창 상단 텍스트 배너 · 띄어쓰기 포함 기준" },
+        { section: "MO 검색창", bannerName: "[모바일] 검색창 텍스트배너", copyCount: 2, mainMax: 14, mainLines: 1, excludeSpace: false, mainLimit: "1줄 14자 이내 (최소 10자)", subMax: 14, subLines: 1, subLimit: "1줄 14자 이내 (10자 이상 권장)", pdfPage: 30, cropBox: { x: 0.03, y: 0.03, w: 0.48, h: 0.25 }, note: "750*120px · 모바일 검색어 입력창 배너 · 띄어쓰기 포함 기준" },
+        { section: "PC 웰컴", bannerName: "[PC] 웰컴 중간 좌상단 배너", copyCount: 2, mainMax: 20, mainLines: 2, excludeSpace: false, mainLimit: "최대 2줄 20자 이내", subMax: 24, subLines: 1, subLimit: "1줄 24자 이내", pdfPage: 12, cropBox: { x: 0.43, y: 0.04, w: 0.54, h: 0.48 }, note: "595*180px · PC 웰컴 중간 좌상단 배너 · 띄어쓰기 포함 기준" },
+        { section: "MO 웰컴", bannerName: "[모바일] 웰컴 와이드 배너", copyCount: 2, mainMax: 20, mainLines: 2, excludeSpace: false, mainLimit: "최대 2줄 20자 이내", subMax: 22, subLines: 1, subLimit: "1줄 22자 이내", pdfPage: 15, cropBox: { x: 0.43, y: 0.04, w: 0.54, h: 0.48 }, note: "670*260px · 모바일 웰컴 와이드 배너 · 띄어쓰기 포함 기준" },
+        { section: "PC 웰컴", bannerName: "[PC] 웰컴 팝업 배너 (1200*176)", copyCount: 2, mainMax: 24, mainLines: 1, excludeSpace: false, mainLimit: "1줄 24자 이내", subMax: 28, subLines: 1, subLimit: "1줄 28자 이내", pdfPage: 7, cropBox: { x: 0.43, y: 0.04, w: 0.54, h: 0.24 }, note: "1200*176px · 띄어쓰기 포함 기준" },
+        { section: "MO 웰컴", bannerName: "[MO] 모바일 웰컴 팝업 배너 (750*400)", copyCount: 2, mainMax: 18, mainLines: 2, excludeSpace: false, mainLimit: "최대 2줄 18자 이내", subMax: 20, subLines: 1, subLimit: "1줄 20자 이내", pdfPage: 8, cropBox: { x: 0.43, y: 0.04, w: 0.54, h: 0.56 }, note: "750*400px · 띄어쓰기 포함 기준" },
+        { section: "PC 웰컴", bannerName: "[PC] 발견의 기쁨 (890*380)", copyCount: 2, mainMax: 22, mainLines: 2, excludeSpace: false, mainLimit: "1줄 12자 / 2줄 최대 22자 이내", subMax: 40, subLines: 2, subLimit: "2줄까지 띄어쓰기 포함 40자 이내", pdfPage: 9, cropBox: { x: 0.42, y: 0.04, w: 0.55, h: 0.56 }, note: "890*380px · 메인 1줄 시 12자 이내 권장" },
+        { section: "MO 웰컴", bannerName: "[MO] 모바일 웰컴 메인 배너 (750*520)", copyCount: 1, mainMax: 21, mainLines: 3, excludeSpace: false, mainLimit: "최대 3줄, 띄어쓰기 포함 21자 이내", subMax: 0, subLines: 0, subLimit: "없음 (1 COPY)", pdfPage: 10, cropBox: { x: 0.43, y: 0.04, w: 0.54, h: 0.62 }, note: "750*520px · 1 COPY 최대 3줄 구성" },
+        { section: "PC 웰컴", bannerName: "[PC] 웰컴 메인 좌/우상단 배너 (595*180)", copyCount: 2, mainMax: 20, mainLines: 2, excludeSpace: false, mainLimit: "최대 2줄 20자 이내", subMax: 24, subLines: 1, subLimit: "1줄 24자 이내", pdfPage: 11, cropBox: { x: 0.43, y: 0.04, w: 0.54, h: 0.48 }, note: "595*180px · 띄어쓰기 포함 기준" },
+        { section: "PC 웰컴", bannerName: "[PC] 웰컴 중간 좌/우상단 배너 (595*180)", copyCount: 2, mainMax: 20, mainLines: 2, excludeSpace: false, mainLimit: "최대 2줄 20자 이내", subMax: 24, subLines: 1, subLimit: "1줄 24자 이내", pdfPage: 12, cropBox: { x: 0.43, y: 0.04, w: 0.54, h: 0.48 }, note: "595*180px · 띄어쓰기 포함 기준" },
+        { section: "PC 웰컴", bannerName: "[PC] 웰컴 빅 와이드 배너 (1200*150)", copyCount: 2, mainMax: 30, mainLines: 1, excludeSpace: false, mainLimit: "1줄 30자 이내", subMax: 30, subLines: 1, subLimit: "1줄 30자 이내", pdfPage: 13, cropBox: { x: 0.43, y: 0.04, w: 0.54, h: 0.24 }, note: "1200*150px · 띄어쓰기 포함 기준" },
+        { section: "MO 웰컴", bannerName: "[MO] 모바일 웰컴 상단 / 중간 배너 (670*260)", copyCount: 2, mainMax: 20, mainLines: 2, excludeSpace: false, mainLimit: "최대 2줄 20자 이내", subMax: 22, subLines: 1, subLimit: "1줄 22자 이내", pdfPage: 14, cropBox: { x: 0.43, y: 0.04, w: 0.54, h: 0.48 }, note: "670*260px · 띄어쓰기 포함 기준" },
+        { section: "MO 웰컴", bannerName: "[MO] 모바일 웰컴 와이드 배너 (670*260)", copyCount: 2, mainMax: 20, mainLines: 2, excludeSpace: false, mainLimit: "최대 2줄 20자 이내", subMax: 22, subLines: 1, subLimit: "1줄 22자 이내", pdfPage: 15, cropBox: { x: 0.43, y: 0.04, w: 0.54, h: 0.48 }, note: "670*260px · 띄어쓰기 포함 기준" },
+        { section: "PC 베스트", bannerName: "[PC] 베스트셀러 팝업 배너 (1200*176)", copyCount: 2, mainMax: 24, mainLines: 1, excludeSpace: false, mainLimit: "1줄 24자 이내", subMax: 28, subLines: 1, subLimit: "1줄 28자 이내", pdfPage: 16, cropBox: { x: 0.43, y: 0.04, w: 0.54, h: 0.24 }, note: "1200*176px · 띄어쓰기 포함 기준" },
+        { section: "MO 베스트", bannerName: "[MO] 모바일 베스트셀러 팝업 배너 (750*400)", copyCount: 2, mainMax: 18, mainLines: 2, excludeSpace: false, mainLimit: "최대 2줄 18자 이내", subMax: 20, subLines: 1, subLimit: "1줄 20자 이내", pdfPage: 17, cropBox: { x: 0.43, y: 0.04, w: 0.54, h: 0.56 }, note: "750*400px · 띄어쓰기 포함 기준" },
+        { section: "PC 베스트", bannerName: "[PC] 베스트셀러 메인 배너 (984*150)", copyCount: 2, mainMax: 30, mainLines: 1, excludeSpace: false, mainLimit: "1줄 30자 이내", subMax: 30, subLines: 1, subLimit: "1줄 30자 이내", pdfPage: 18, cropBox: { x: 0.43, y: 0.04, w: 0.54, h: 0.24 }, note: "984*150px · 띄어쓰기 포함 기준" },
+        { section: "MO 베스트", bannerName: "[MO] 모바일 베스트셀러 메인 배너 (670*300)", copyCount: 2, mainMax: 18, mainLines: 2, excludeSpace: false, mainLimit: "최대 2줄 18자 이내", subMax: 20, subLines: 1, subLimit: "1줄 20자 이내", pdfPage: 19, cropBox: { x: 0.43, y: 0.04, w: 0.54, h: 0.52 }, note: "670*300px · 띄어쓰기 포함 기준" },
+        { section: "PC 국내", bannerName: "[PC] 국내 메인 배너 (488*152)", copyCount: 2, mainMax: 18, mainLines: 2, excludeSpace: false, mainLimit: "최대 2줄 18자 이내", subMax: 20, subLines: 1, subLimit: "1줄 20자 이내", pdfPage: 20, cropBox: { x: 0.43, y: 0.04, w: 0.54, h: 0.46 }, note: "488*152px · 띄어쓰기 포함 기준" },
+        { section: "PC 인물/작품", bannerName: "[PC] 인물&작품 메인 배너 (324*144)", copyCount: 2, mainMax: 16, mainLines: 2, excludeSpace: false, mainLimit: "최대 2줄 16자 이내", subMax: 18, subLines: 1, subLimit: "1줄 18자 이내", pdfPage: 21, cropBox: { x: 0.43, y: 0.04, w: 0.54, h: 0.44 }, note: "324*144px · 띄어쓰기 포함 기준" },
+        { section: "MO 국내/분야", bannerName: "[MO] 모바일 국내 메인 / 인물&작품 / 카테고리 분야 배너 (670*188)", copyCount: 2, mainMax: 22, mainLines: 1, excludeSpace: false, mainLimit: "1줄 22자 이내", subMax: 24, subLines: 1, subLimit: "1줄 24자 이내", pdfPage: 22, cropBox: { x: 0.43, y: 0.04, w: 0.54, h: 0.44 }, note: "670*188px · 띄어쓰기 포함 기준" },
+        { section: "PC 카테고리", bannerName: "[PC] 카테고리 분야 배너 (170*285)", copyCount: 2, mainMax: 16, mainLines: 2, excludeSpace: false, mainLimit: "최대 2줄 16자 이내", subMax: 16, subLines: 1, subLimit: "1줄 16자 이내", pdfPage: 23, cropBox: { x: 0.43, y: 0.04, w: 0.54, h: 0.56 }, note: "170*285px · 띄어쓰기 포함 기준" },
+        { section: "PC 장바구니", bannerName: "[PC] 장바구니 페이지 배너 (68*248)", copyCount: 1, mainMax: 16, mainLines: 4, excludeSpace: false, mainLimit: "최대 4줄 16자 이내", subMax: 0, subLines: 0, subLimit: "없음 (1 COPY)", pdfPage: 24, cropBox: { x: 0.44, y: 0.04, w: 0.52, h: 0.64 }, note: "68*248px · 1 COPY 최대 4줄 구성" },
+        { section: "PC 상품상세", bannerName: "[PC] 상품상세 추천 배너 (330*179)", copyCount: 2, mainMax: 18, mainLines: 2, excludeSpace: false, mainLimit: "최대 2줄 18자 이내", subMax: 24, subLines: 2, subLimit: "최대 2줄 24자 이내", pdfPage: 25, cropBox: { x: 0.44, y: 0.04, w: 0.52, h: 0.68 }, note: "330*179px · 띄어쓰기 포함 기준" },
+        { section: "MO 상품상세", bannerName: "[MO] 모바일 상품상세 추천 배너 (670*300)", copyCount: 2, mainMax: 18, mainLines: 2, excludeSpace: false, mainLimit: "최대 2줄 18자 이내", subMax: 20, subLines: 1, subLimit: "1줄 20자 이내", pdfPage: 26, cropBox: { x: 0.43, y: 0.04, w: 0.54, h: 0.52 }, note: "670*300px · 띄어쓰기 포함 기준" },
+        { section: "PC 캐스팅/주문", bannerName: "[PC] 캐스팅 상세 / 주문완료 페이지 배너 (750*130)", copyCount: 1, mainMax: 44, mainLines: 2, excludeSpace: false, mainLimit: "2줄 44자 이내", subMax: 0, subLines: 0, subLimit: "없음 (1 COPY)", pdfPage: 27, cropBox: { x: 0.43, y: 0.04, w: 0.54, h: 0.42 }, note: "750*130px · 1 COPY 구성" },
+        { section: "MO 캐스팅/주문", bannerName: "[MO] 모바일 캐스팅 상세 / 주문완료 페이지 배너 (670*200)", copyCount: 1, mainMax: 36, mainLines: 2, excludeSpace: false, mainLimit: "2줄 36자 이내", subMax: 0, subLines: 0, subLimit: "없음 (1 COPY)", pdfPage: 28, cropBox: { x: 0.43, y: 0.04, w: 0.54, h: 0.56 }, note: "670*200px · 1 COPY 구성" },
+        { section: "MO 앱종료", bannerName: "[MO] 모바일 앱 종료 팝업 배너 (515*514)", copyCount: 2, mainMax: 16, mainLines: 2, excludeSpace: false, mainLimit: "최대 2줄 16자 이내", subMax: 16, subLines: 1, subLimit: "1줄 16자 이내", pdfPage: 29, cropBox: { x: 0.44, y: 0.04, w: 0.52, h: 0.66 }, note: "515*514px · 띄어쓰기 포함 기준" },
+        { section: "MO 검색창", bannerName: "[MO] 모바일 검색어 입력창 배너 (750*120)", copyCount: 2, mainMax: 14, mainLines: 1, excludeSpace: false, mainLimit: "1줄 14자 이내 (최소 10자)", subMax: 14, subLines: 1, subLimit: "1줄 14자 이내 (10자 이상 권장)", pdfPage: 30, cropBox: { x: 0.03, y: 0.03, w: 0.48, h: 0.25 }, note: "750*120px · 띄어쓰기 포함 기준" },
+        { section: "MO 웰컴스페셜", bannerName: "[MO] 모바일 웰컴 스페셜 배너 (670*180)", copyCount: 2, mainMax: 14, mainLines: 1, excludeSpace: false, mainLimit: "1줄 14자 이내", subMax: 14, subLines: 1, subLimit: "1줄 14자 이내", pdfPage: 31, cropBox: { x: 0.03, y: 0.52, w: 0.34, h: 0.28 }, note: "670*180px · 띄어쓰기 포함 기준" },
+        { section: "MO 스플래시", bannerName: "[MO] 모바일 스플래시 배너 (540*1180)", copyCount: 2, mainMax: 14, mainLines: 1, excludeSpace: false, mainLimit: "1줄 14자 이내", subMax: 14, subLines: 1, subLimit: "1줄 14자 이내", pdfPage: 32, cropBox: { x: 0.03, y: 0.52, w: 0.52, h: 0.44 }, note: "540*1180px · 띄어쓰기 포함 기준" }
       ]
     };
 
@@ -497,7 +498,8 @@
           "book_banner_specs_v2026_09",
           "book_banner_specs_v2026_12",
           "book_banner_specs_v2026_12_v2",
-          "book_banner_specs_v2026_12_v3"
+          "book_banner_specs_v2026_12_v3",
+          "book_banner_specs_v2026_12_v4"
         ].forEach((k) => localStorage.removeItem(k));
         const saved = localStorage.getItem(SPEC_STORAGE_KEY);
         if (saved) {
@@ -1202,6 +1204,16 @@
       return pages.find((p) => key && normalizeBannerKey(p.text).includes(key)) || null;
     }
 
+    function getImageDimensions(dataUrl) {
+      return new Promise((resolve) => {
+        if (!dataUrl) return resolve({ width: 360, height: 180 });
+        const img = new Image();
+        img.onload = () => resolve({ width: img.naturalWidth || 360, height: img.naturalHeight || 180 });
+        img.onerror = () => resolve({ width: 360, height: 180 });
+        img.src = dataUrl;
+      });
+    }
+
     function cropImageToSampleOnly(dataUrl, cropBox) {
       return new Promise((resolve) => {
         if (!dataUrl || !cropBox) return resolve(dataUrl);
@@ -1222,7 +1234,7 @@
             canvas.height = sh;
             const ctx = canvas.getContext("2d");
             ctx.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
-            const cropped = canvas.toDataURL("image/jpeg", 0.86);
+            const cropped = canvas.toDataURL("image/jpeg", 0.88);
             CROPPED_SAMPLE_CACHE[cacheKey] = cropped;
             resolve(cropped);
           } catch (e) {
@@ -1281,17 +1293,29 @@
       }`;
 
       const body = document.getElementById("hoverPreviewBody");
-      if (asset && (asset.cropImage || asset.fullImage)) {
-        const rawSrc = asset.cropImage || asset.fullImage;
-        const needsAutoCrop =
-          spec.cropBox && (!asset.cropImage || asset.cropImage === asset.fullImage);
-        const displaySrc = needsAutoCrop
-          ? await cropImageToSampleOnly(rawSrc, spec.cropBox)
-          : rawSrc;
+      if (asset && (asset.fullImage || asset.cropImage)) {
+        const baseFullSrc = asset.fullImage || asset.cropImage;
+        let displaySrc = asset.cropImage || baseFullSrc;
+        if (spec.cropBox && baseFullSrc) {
+          displaySrc = await cropImageToSampleOnly(baseFullSrc, spec.cropBox);
+        }
+        const dims = await getImageDimensions(displaySrc);
+        const aspect = dims.width / Math.max(1, dims.height);
+        // 샘플 배너 비율/크기에 따라 호버 팝업 너비를 맞춤형으로 자동 조정
+        let adaptiveWidth = 380;
+        if (aspect >= 2.8) {
+          adaptiveWidth = Math.min(640, Math.max(480, Math.round(dims.width * 0.72)));
+        } else if (aspect >= 1.8) {
+          adaptiveWidth = Math.min(540, Math.max(420, Math.round(dims.width * 0.68)));
+        } else if (dims.width > 420) {
+          adaptiveWidth = Math.min(480, Math.round(dims.width * 0.65));
+        }
+        popup.style.width = `${adaptiveWidth}px`;
         body.innerHTML = `<img src="${displaySrc}" alt="${escapeHtml(
           bannerName
-        )}" class="w-full h-auto max-h-52 object-contain bg-white" />`;
+        )}" class="w-full h-auto max-h-80 object-contain bg-white" />`;
       } else {
+        popup.style.width = "360px";
         body.innerHTML = buildSchematicSampleHtml(plat, spec);
       }
 
@@ -1330,25 +1354,40 @@
       document.getElementById("detailSectionBadge").textContent = `${plat} · ${spec.section || "배너 가이드"}`;
       document.getElementById("detailModalTitle").textContent = bannerName;
 
+      const dialog = document.getElementById("bannerDetailDialog");
       const body = document.getElementById("detailModalBody");
       let visualHtml = "";
 
       if (asset && (asset.fullImage || asset.cropImage)) {
         const fullSrc = asset.fullImage || asset.cropImage;
         let croppedSrc = asset.cropImage || "";
-        if (spec.cropBox && (!croppedSrc || croppedSrc === fullSrc)) {
+        if (spec.cropBox && fullSrc) {
           croppedSrc = await cropImageToSampleOnly(fullSrc, spec.cropBox);
+        }
+        const primarySrc = croppedSrc && croppedSrc !== fullSrc ? croppedSrc : fullSrc;
+        const dims = await getImageDimensions(primarySrc);
+        if (dialog) {
+          if (dims.width >= 680 || dims.height >= 480) {
+            dialog.className =
+              "bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-6xl max-h-[95vh] flex flex-col overflow-hidden transition-all";
+          } else {
+            dialog.className =
+              "bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-5xl max-h-[94vh] flex flex-col overflow-hidden transition-all";
+          }
         }
         visualHtml = `
           <div class="space-y-4">
             ${
               croppedSrc && croppedSrc !== fullSrc
-                ? `<div class="bg-white border border-slate-200 rounded-2xl p-4 space-y-2">
-                    <span class="inline-block px-2.5 py-0.5 rounded-md text-xs font-extrabold bg-emerald-100 text-emerald-800">
-                      샘플 배너 영역 크롭 미리보기
-                    </span>
-                    <div class="flex justify-center bg-slate-50 rounded-xl p-3 border border-slate-100">
-                      <img src="${croppedSrc}" alt="${escapeHtml(bannerName)} 샘플" class="max-h-72 w-auto object-contain rounded-lg shadow-xs" />
+                ? `<div class="bg-white border border-slate-200 rounded-2xl p-4 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                      <span class="inline-block px-2.5 py-0.5 rounded-md text-xs font-extrabold bg-emerald-100 text-emerald-800">
+                        샘플 배너 영역 크롭 미리보기
+                      </span>
+                      <span class="text-[11px] font-bold text-slate-400">가이드 p.${asset.pageNum || spec.pdfPage || 1} 발췌</span>
+                    </div>
+                    <div class="flex justify-center bg-slate-50 rounded-xl p-4 border border-slate-100 overflow-auto">
+                      <img src="${croppedSrc}" alt="${escapeHtml(bannerName)} 샘플" class="max-w-full max-h-[62vh] w-auto h-auto object-contain rounded-lg shadow-sm" />
                     </div>
                   </div>`
                 : ""
@@ -1364,6 +1403,10 @@
           </div>
         `;
       } else {
+        if (dialog) {
+          dialog.className =
+            "bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-5xl max-h-[94vh] flex flex-col overflow-hidden transition-all";
+        }
         visualHtml = `
           <div class="bg-white border border-slate-200 rounded-2xl overflow-hidden">
             ${buildSchematicSampleHtml(plat, spec)}
@@ -1859,12 +1902,12 @@
           const fullImage = canvas.toDataURL("image/jpeg", 0.78);
           let cropImage = fullImage;
           if (normalizePlatform(platform) === "교보문고") {
-            cropImage = await cropImageToSampleOnly(fullImage, {
-              x: 0.44,
-              y: 0.22,
-              w: 0.50,
-              h: 0.60
-            });
+            const matchedSpec = (BANNER_SPECS["교보문고"] || []).find(
+              (s) => Number(s.pdfPage) === Number(p) && s.cropBox
+            );
+            if (matchedSpec && matchedSpec.cropBox) {
+              cropImage = await cropImageToSampleOnly(fullImage, matchedSpec.cropBox);
+            }
           }
           const pageObj = {
             pageNum: p,
