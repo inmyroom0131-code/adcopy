@@ -333,7 +333,7 @@
           >
             <img id="tabLogoKyobo" src="" alt="교보문고" class="w-5 h-5 rounded object-contain" />
             <span>교보문고</span>
-            <span id="tabCountKyobo" class="text-xs font-semibold text-slate-500">(26)</span>
+            <span id="tabCountKyobo" class="text-xs font-semibold text-slate-500">(30)</span>
           </button>
         </div>
 
@@ -374,7 +374,7 @@
     // 1. 전역 설정 및 배포된 Google Apps Script 웹앱 URL
     // =========================================================================
     const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxF8v7sj_KrSJVQWsTYOqK_xUtVxoQpopzcK2z2elEm5ih_TxfTY6ihWurkBmRQQlpU/exec";
-    const SPEC_STORAGE_KEY = "book_banner_specs_v2026_12_v3";
+    const SPEC_STORAGE_KEY = "book_banner_specs_v2026_12_v4";
 
     if (window.pdfjsLib) {
       pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
@@ -398,6 +398,7 @@
       "교보문고": []
     };
     const COVER_CACHE = {};
+    const CROPPED_SAMPLE_CACHE = {};
 
     // =========================================================================
     // 2. 3사 온라인 광고 배너 제작 가이드 표준 규격표 (원본 PDF 전수 검증 반영)
@@ -457,40 +458,47 @@
         { section: "모바일", bannerName: "모바일 상품페이지 상단", copyCount: 1, mainMax: 20, mainLines: 2, excludeSpace: false, mainLimit: "20자 이내 카피", subMax: 0, subLines: 0, subLimit: "없음 (1 COPY)", pdfPage: 21, note: "모바일 도서 상세 상단 배너 (5구좌)" }
       ],
       "교보문고": [
-        { section: "PC 웰컴", bannerName: "[PC] 웰컴 팝업 배너 (1200*176)", copyCount: 2, mainMax: 24, mainLines: 1, excludeSpace: false, mainLimit: "1줄 24자 이내", subMax: 28, subLines: 1, subLimit: "1줄 28자 이내", pdfPage: 7, note: "1200*176px · 띄어쓰기 포함 기준" },
-        { section: "MO 웰컴", bannerName: "[MO] 모바일 웰컴 팝업 배너 (750*400)", copyCount: 2, mainMax: 18, mainLines: 2, excludeSpace: false, mainLimit: "최대 2줄 18자 이내", subMax: 20, subLines: 1, subLimit: "1줄 20자 이내", pdfPage: 8, note: "750*400px · 띄어쓰기 포함 기준" },
-        { section: "PC 웰컴", bannerName: "[PC] 발견의 기쁨 (890*380)", copyCount: 2, mainMax: 22, mainLines: 2, excludeSpace: false, mainLimit: "1줄 12자 / 2줄 최대 22자 이내", subMax: 40, subLines: 2, subLimit: "2줄까지 띄어쓰기 포함 40자 이내", pdfPage: 9, note: "890*380px · 메인 1줄 시 12자 이내 권장" },
-        { section: "MO 웰컴", bannerName: "[MO] 모바일 웰컴 메인 배너 (750*520)", copyCount: 1, mainMax: 21, mainLines: 3, excludeSpace: false, mainLimit: "최대 3줄, 띄어쓰기 포함 21자 이내", subMax: 0, subLines: 0, subLimit: "없음 (1 COPY)", pdfPage: 10, note: "750*520px · 1 COPY 최대 3줄 구성" },
-        { section: "PC 웰컴", bannerName: "[PC] 웰컴 메인 좌/우상단 배너 (595*180)", copyCount: 2, mainMax: 20, mainLines: 2, excludeSpace: false, mainLimit: "최대 2줄 20자 이내", subMax: 24, subLines: 1, subLimit: "1줄 24자 이내", pdfPage: 11, note: "595*180px · 띄어쓰기 포함 기준" },
-        { section: "PC 웰컴", bannerName: "[PC] 웰컴 중간 좌/우상단 배너 (595*180)", copyCount: 2, mainMax: 20, mainLines: 2, excludeSpace: false, mainLimit: "최대 2줄 20자 이내", subMax: 24, subLines: 1, subLimit: "1줄 24자 이내", pdfPage: 12, note: "595*180px · 띄어쓰기 포함 기준" },
-        { section: "PC 웰컴", bannerName: "[PC] 웰컴 빅 와이드 배너 (1200*150)", copyCount: 2, mainMax: 30, mainLines: 1, excludeSpace: false, mainLimit: "1줄 30자 이내", subMax: 30, subLines: 1, subLimit: "1줄 30자 이내", pdfPage: 13, note: "1200*150px · 띄어쓰기 포함 기준" },
-        { section: "MO 웰컴", bannerName: "[MO] 모바일 웰컴 상단 / 중간 배너 (670*260)", copyCount: 2, mainMax: 20, mainLines: 2, excludeSpace: false, mainLimit: "최대 2줄 20자 이내", subMax: 22, subLines: 1, subLimit: "1줄 22자 이내", pdfPage: 14, note: "670*260px · 띄어쓰기 포함 기준" },
-        { section: "MO 웰컴", bannerName: "[MO] 모바일 웰컴 와이드 배너 (670*260)", copyCount: 2, mainMax: 20, mainLines: 2, excludeSpace: false, mainLimit: "최대 2줄 20자 이내", subMax: 22, subLines: 1, subLimit: "1줄 22자 이내", pdfPage: 15, note: "670*260px · 띄어쓰기 포함 기준" },
-        { section: "PC 베스트", bannerName: "[PC] 베스트셀러 팝업 배너 (1200*176)", copyCount: 2, mainMax: 24, mainLines: 1, excludeSpace: false, mainLimit: "1줄 24자 이내", subMax: 28, subLines: 1, subLimit: "1줄 28자 이내", pdfPage: 16, note: "1200*176px · 띄어쓰기 포함 기준" },
-        { section: "MO 베스트", bannerName: "[MO] 모바일 베스트셀러 팝업 배너 (750*400)", copyCount: 2, mainMax: 18, mainLines: 2, excludeSpace: false, mainLimit: "최대 2줄 18자 이내", subMax: 20, subLines: 1, subLimit: "1줄 20자 이내", pdfPage: 17, note: "750*400px · 띄어쓰기 포함 기준" },
-        { section: "PC 베스트", bannerName: "[PC] 베스트셀러 메인 배너 (984*150)", copyCount: 2, mainMax: 30, mainLines: 1, excludeSpace: false, mainLimit: "1줄 30자 이내", subMax: 30, subLines: 1, subLimit: "1줄 30자 이내", pdfPage: 18, note: "984*150px · 띄어쓰기 포함 기준" },
-        { section: "MO 베스트", bannerName: "[MO] 모바일 베스트셀러 메인 배너 (670*300)", copyCount: 2, mainMax: 18, mainLines: 2, excludeSpace: false, mainLimit: "최대 2줄 18자 이내", subMax: 20, subLines: 1, subLimit: "1줄 20자 이내", pdfPage: 19, note: "670*300px · 띄어쓰기 포함 기준" },
-        { section: "PC 국내", bannerName: "[PC] 국내 메인 배너 (488*152)", copyCount: 2, mainMax: 18, mainLines: 2, excludeSpace: false, mainLimit: "최대 2줄 18자 이내", subMax: 20, subLines: 1, subLimit: "1줄 20자 이내", pdfPage: 20, note: "488*152px · 띄어쓰기 포함 기준" },
-        { section: "PC 인물/작품", bannerName: "[PC] 인물&작품 메인 배너 (324*144)", copyCount: 2, mainMax: 16, mainLines: 2, excludeSpace: false, mainLimit: "최대 2줄 16자 이내", subMax: 18, subLines: 1, subLimit: "1줄 18자 이내", pdfPage: 21, note: "324*144px · 띄어쓰기 포함 기준" },
-        { section: "MO 국내/분야", bannerName: "[MO] 모바일 국내 메인 / 인물&작품 / 카테고리 분야 배너 (670*188)", copyCount: 2, mainMax: 22, mainLines: 1, excludeSpace: false, mainLimit: "1줄 22자 이내", subMax: 24, subLines: 1, subLimit: "1줄 24자 이내", pdfPage: 22, note: "670*188px · 띄어쓰기 포함 기준" },
-        { section: "PC 카테고리", bannerName: "[PC] 카테고리 분야 배너 (170*285)", copyCount: 2, mainMax: 16, mainLines: 2, excludeSpace: false, mainLimit: "최대 2줄 16자 이내", subMax: 16, subLines: 1, subLimit: "1줄 16자 이내", pdfPage: 23, note: "170*285px · 띄어쓰기 포함 기준" },
-        { section: "PC 장바구니", bannerName: "[PC] 장바구니 페이지 배너 (68*248)", copyCount: 1, mainMax: 16, mainLines: 4, excludeSpace: false, mainLimit: "최대 4줄 16자 이내", subMax: 0, subLines: 0, subLimit: "없음 (1 COPY)", pdfPage: 24, note: "68*248px · 1 COPY 최대 4줄 구성" },
-        { section: "PC 상품상세", bannerName: "[PC] 상품상세 추천 배너 (330*179)", copyCount: 2, mainMax: 18, mainLines: 2, excludeSpace: false, mainLimit: "최대 2줄 18자 이내", subMax: 24, subLines: 2, subLimit: "최대 2줄 24자 이내", pdfPage: 25, note: "330*179px · 띄어쓰기 포함 기준" },
-        { section: "MO 상품상세", bannerName: "[MO] 모바일 상품상세 추천 배너 (670*300)", copyCount: 2, mainMax: 18, mainLines: 2, excludeSpace: false, mainLimit: "최대 2줄 18자 이내", subMax: 20, subLines: 1, subLimit: "1줄 20자 이내", pdfPage: 26, note: "670*300px · 띄어쓰기 포함 기준" },
-        { section: "PC 캐스팅/주문", bannerName: "[PC] 캐스팅 상세 / 주문완료 페이지 배너 (750*130)", copyCount: 1, mainMax: 44, mainLines: 2, excludeSpace: false, mainLimit: "2줄 44자 이내", subMax: 0, subLines: 0, subLimit: "없음 (1 COPY)", pdfPage: 27, note: "750*130px · 1 COPY 구성" },
-        { section: "MO 캐스팅/주문", bannerName: "[MO] 모바일 캐스팅 상세 / 주문완료 페이지 배너 (670*200)", copyCount: 1, mainMax: 36, mainLines: 2, excludeSpace: false, mainLimit: "2줄 36자 이내", subMax: 0, subLines: 0, subLimit: "없음 (1 COPY)", pdfPage: 28, note: "670*200px · 1 COPY 구성" },
-        { section: "MO 앱종료", bannerName: "[MO] 모바일 앱 종료 팝업 배너 (515*514)", copyCount: 2, mainMax: 16, mainLines: 2, excludeSpace: false, mainLimit: "최대 2줄 16자 이내", subMax: 16, subLines: 1, subLimit: "1줄 16자 이내", pdfPage: 29, note: "515*514px · 띄어쓰기 포함 기준" },
-        { section: "MO 검색창", bannerName: "[MO] 모바일 검색어 입력창 배너 (750*120)", copyCount: 2, mainMax: 14, mainLines: 1, excludeSpace: false, mainLimit: "1줄 14자 이내 (최소 10자)", subMax: 14, subLines: 1, subLimit: "1줄 14자 이내 (10자 이상 권장)", pdfPage: 30, note: "750*120px · 띄어쓰기 포함 기준" },
-        { section: "MO 웰컴스페셜", bannerName: "[MO] 모바일 웰컴 스페셜 배너 (670*180)", copyCount: 2, mainMax: 14, mainLines: 1, excludeSpace: false, mainLimit: "1줄 14자 이내", subMax: 14, subLines: 1, subLimit: "1줄 14자 이내", pdfPage: 31, note: "670*180px · 띄어쓰기 포함 기준" },
-        { section: "MO 스플래시", bannerName: "[MO] 모바일 스플래시 배너 (540*1180)", copyCount: 2, mainMax: 14, mainLines: 1, excludeSpace: false, mainLimit: "1줄 14자 이내", subMax: 14, subLines: 1, subLimit: "1줄 14자 이내", pdfPage: 32, note: "540*1180px · 띄어쓰기 포함 기준" }
+        { section: "PC 검색창", bannerName: "[PC] 검색창 텍스트배너", copyCount: 1, mainMax: 16, mainLines: 1, excludeSpace: false, mainLimit: "1줄 16자 이내", subMax: 0, subLines: 0, subLimit: "없음 (1 COPY)", pdfPage: 6, cropBox: { x: 0.44, y: 0.22, w: 0.50, h: 0.56 }, note: "PC 통합검색창 상단 텍스트 배너 · 띄어쓰기 포함 기준" },
+        { section: "MO 검색창", bannerName: "[모바일] 검색창 텍스트배너", copyCount: 2, mainMax: 14, mainLines: 1, excludeSpace: false, mainLimit: "1줄 14자 이내 (최소 10자)", subMax: 14, subLines: 1, subLimit: "1줄 14자 이내 (10자 이상 권장)", pdfPage: 30, cropBox: { x: 0.44, y: 0.22, w: 0.50, h: 0.60 }, note: "750*120px · 모바일 검색어 입력창 배너 · 띄어쓰기 포함 기준" },
+        { section: "PC 웰컴", bannerName: "[PC] 웰컴 중간 좌상단 배너", copyCount: 2, mainMax: 20, mainLines: 2, excludeSpace: false, mainLimit: "최대 2줄 20자 이내", subMax: 24, subLines: 1, subLimit: "1줄 24자 이내", pdfPage: 12, cropBox: { x: 0.44, y: 0.22, w: 0.50, h: 0.60 }, note: "595*180px · PC 웰컴 중간 좌상단 배너 · 띄어쓰기 포함 기준" },
+        { section: "MO 웰컴", bannerName: "[모바일] 웰컴 와이드 배너", copyCount: 2, mainMax: 20, mainLines: 2, excludeSpace: false, mainLimit: "최대 2줄 20자 이내", subMax: 22, subLines: 1, subLimit: "1줄 22자 이내", pdfPage: 15, cropBox: { x: 0.44, y: 0.22, w: 0.50, h: 0.60 }, note: "670*260px · 모바일 웰컴 와이드 배너 · 띄어쓰기 포함 기준" },
+        { section: "PC 웰컴", bannerName: "[PC] 웰컴 팝업 배너 (1200*176)", copyCount: 2, mainMax: 24, mainLines: 1, excludeSpace: false, mainLimit: "1줄 24자 이내", subMax: 28, subLines: 1, subLimit: "1줄 28자 이내", pdfPage: 7, cropBox: { x: 0.44, y: 0.22, w: 0.50, h: 0.60 }, note: "1200*176px · 띄어쓰기 포함 기준" },
+        { section: "MO 웰컴", bannerName: "[MO] 모바일 웰컴 팝업 배너 (750*400)", copyCount: 2, mainMax: 18, mainLines: 2, excludeSpace: false, mainLimit: "최대 2줄 18자 이내", subMax: 20, subLines: 1, subLimit: "1줄 20자 이내", pdfPage: 8, cropBox: { x: 0.44, y: 0.22, w: 0.50, h: 0.60 }, note: "750*400px · 띄어쓰기 포함 기준" },
+        { section: "PC 웰컴", bannerName: "[PC] 발견의 기쁨 (890*380)", copyCount: 2, mainMax: 22, mainLines: 2, excludeSpace: false, mainLimit: "1줄 12자 / 2줄 최대 22자 이내", subMax: 40, subLines: 2, subLimit: "2줄까지 띄어쓰기 포함 40자 이내", pdfPage: 9, cropBox: { x: 0.44, y: 0.22, w: 0.50, h: 0.60 }, note: "890*380px · 메인 1줄 시 12자 이내 권장" },
+        { section: "MO 웰컴", bannerName: "[MO] 모바일 웰컴 메인 배너 (750*520)", copyCount: 1, mainMax: 21, mainLines: 3, excludeSpace: false, mainLimit: "최대 3줄, 띄어쓰기 포함 21자 이내", subMax: 0, subLines: 0, subLimit: "없음 (1 COPY)", pdfPage: 10, cropBox: { x: 0.44, y: 0.22, w: 0.50, h: 0.60 }, note: "750*520px · 1 COPY 최대 3줄 구성" },
+        { section: "PC 웰컴", bannerName: "[PC] 웰컴 메인 좌/우상단 배너 (595*180)", copyCount: 2, mainMax: 20, mainLines: 2, excludeSpace: false, mainLimit: "최대 2줄 20자 이내", subMax: 24, subLines: 1, subLimit: "1줄 24자 이내", pdfPage: 11, cropBox: { x: 0.44, y: 0.22, w: 0.50, h: 0.60 }, note: "595*180px · 띄어쓰기 포함 기준" },
+        { section: "PC 웰컴", bannerName: "[PC] 웰컴 중간 좌/우상단 배너 (595*180)", copyCount: 2, mainMax: 20, mainLines: 2, excludeSpace: false, mainLimit: "최대 2줄 20자 이내", subMax: 24, subLines: 1, subLimit: "1줄 24자 이내", pdfPage: 12, cropBox: { x: 0.44, y: 0.22, w: 0.50, h: 0.60 }, note: "595*180px · 띄어쓰기 포함 기준" },
+        { section: "PC 웰컴", bannerName: "[PC] 웰컴 빅 와이드 배너 (1200*150)", copyCount: 2, mainMax: 30, mainLines: 1, excludeSpace: false, mainLimit: "1줄 30자 이내", subMax: 30, subLines: 1, subLimit: "1줄 30자 이내", pdfPage: 13, cropBox: { x: 0.44, y: 0.22, w: 0.50, h: 0.60 }, note: "1200*150px · 띄어쓰기 포함 기준" },
+        { section: "MO 웰컴", bannerName: "[MO] 모바일 웰컴 상단 / 중간 배너 (670*260)", copyCount: 2, mainMax: 20, mainLines: 2, excludeSpace: false, mainLimit: "최대 2줄 20자 이내", subMax: 22, subLines: 1, subLimit: "1줄 22자 이내", pdfPage: 14, cropBox: { x: 0.44, y: 0.22, w: 0.50, h: 0.60 }, note: "670*260px · 띄어쓰기 포함 기준" },
+        { section: "MO 웰컴", bannerName: "[MO] 모바일 웰컴 와이드 배너 (670*260)", copyCount: 2, mainMax: 20, mainLines: 2, excludeSpace: false, mainLimit: "최대 2줄 20자 이내", subMax: 22, subLines: 1, subLimit: "1줄 22자 이내", pdfPage: 15, cropBox: { x: 0.44, y: 0.22, w: 0.50, h: 0.60 }, note: "670*260px · 띄어쓰기 포함 기준" },
+        { section: "PC 베스트", bannerName: "[PC] 베스트셀러 팝업 배너 (1200*176)", copyCount: 2, mainMax: 24, mainLines: 1, excludeSpace: false, mainLimit: "1줄 24자 이내", subMax: 28, subLines: 1, subLimit: "1줄 28자 이내", pdfPage: 16, cropBox: { x: 0.44, y: 0.22, w: 0.50, h: 0.60 }, note: "1200*176px · 띄어쓰기 포함 기준" },
+        { section: "MO 베스트", bannerName: "[MO] 모바일 베스트셀러 팝업 배너 (750*400)", copyCount: 2, mainMax: 18, mainLines: 2, excludeSpace: false, mainLimit: "최대 2줄 18자 이내", subMax: 20, subLines: 1, subLimit: "1줄 20자 이내", pdfPage: 17, cropBox: { x: 0.44, y: 0.22, w: 0.50, h: 0.60 }, note: "750*400px · 띄어쓰기 포함 기준" },
+        { section: "PC 베스트", bannerName: "[PC] 베스트셀러 메인 배너 (984*150)", copyCount: 2, mainMax: 30, mainLines: 1, excludeSpace: false, mainLimit: "1줄 30자 이내", subMax: 30, subLines: 1, subLimit: "1줄 30자 이내", pdfPage: 18, cropBox: { x: 0.44, y: 0.22, w: 0.50, h: 0.60 }, note: "984*150px · 띄어쓰기 포함 기준" },
+        { section: "MO 베스트", bannerName: "[MO] 모바일 베스트셀러 메인 배너 (670*300)", copyCount: 2, mainMax: 18, mainLines: 2, excludeSpace: false, mainLimit: "최대 2줄 18자 이내", subMax: 20, subLines: 1, subLimit: "1줄 20자 이내", pdfPage: 19, cropBox: { x: 0.44, y: 0.22, w: 0.50, h: 0.60 }, note: "670*300px · 띄어쓰기 포함 기준" },
+        { section: "PC 국내", bannerName: "[PC] 국내 메인 배너 (488*152)", copyCount: 2, mainMax: 18, mainLines: 2, excludeSpace: false, mainLimit: "최대 2줄 18자 이내", subMax: 20, subLines: 1, subLimit: "1줄 20자 이내", pdfPage: 20, cropBox: { x: 0.44, y: 0.22, w: 0.50, h: 0.60 }, note: "488*152px · 띄어쓰기 포함 기준" },
+        { section: "PC 인물/작품", bannerName: "[PC] 인물&작품 메인 배너 (324*144)", copyCount: 2, mainMax: 16, mainLines: 2, excludeSpace: false, mainLimit: "최대 2줄 16자 이내", subMax: 18, subLines: 1, subLimit: "1줄 18자 이내", pdfPage: 21, cropBox: { x: 0.44, y: 0.22, w: 0.50, h: 0.60 }, note: "324*144px · 띄어쓰기 포함 기준" },
+        { section: "MO 국내/분야", bannerName: "[MO] 모바일 국내 메인 / 인물&작품 / 카테고리 분야 배너 (670*188)", copyCount: 2, mainMax: 22, mainLines: 1, excludeSpace: false, mainLimit: "1줄 22자 이내", subMax: 24, subLines: 1, subLimit: "1줄 24자 이내", pdfPage: 22, cropBox: { x: 0.44, y: 0.22, w: 0.50, h: 0.60 }, note: "670*188px · 띄어쓰기 포함 기준" },
+        { section: "PC 카테고리", bannerName: "[PC] 카테고리 분야 배너 (170*285)", copyCount: 2, mainMax: 16, mainLines: 2, excludeSpace: false, mainLimit: "최대 2줄 16자 이내", subMax: 16, subLines: 1, subLimit: "1줄 16자 이내", pdfPage: 23, cropBox: { x: 0.44, y: 0.22, w: 0.50, h: 0.60 }, note: "170*285px · 띄어쓰기 포함 기준" },
+        { section: "PC 장바구니", bannerName: "[PC] 장바구니 페이지 배너 (68*248)", copyCount: 1, mainMax: 16, mainLines: 4, excludeSpace: false, mainLimit: "최대 4줄 16자 이내", subMax: 0, subLines: 0, subLimit: "없음 (1 COPY)", pdfPage: 24, cropBox: { x: 0.44, y: 0.22, w: 0.50, h: 0.60 }, note: "68*248px · 1 COPY 최대 4줄 구성" },
+        { section: "PC 상품상세", bannerName: "[PC] 상품상세 추천 배너 (330*179)", copyCount: 2, mainMax: 18, mainLines: 2, excludeSpace: false, mainLimit: "최대 2줄 18자 이내", subMax: 24, subLines: 2, subLimit: "최대 2줄 24자 이내", pdfPage: 25, cropBox: { x: 0.44, y: 0.22, w: 0.50, h: 0.60 }, note: "330*179px · 띄어쓰기 포함 기준" },
+        { section: "MO 상품상세", bannerName: "[MO] 모바일 상품상세 추천 배너 (670*300)", copyCount: 2, mainMax: 18, mainLines: 2, excludeSpace: false, mainLimit: "최대 2줄 18자 이내", subMax: 20, subLines: 1, subLimit: "1줄 20자 이내", pdfPage: 26, cropBox: { x: 0.44, y: 0.22, w: 0.50, h: 0.60 }, note: "670*300px · 띄어쓰기 포함 기준" },
+        { section: "PC 캐스팅/주문", bannerName: "[PC] 캐스팅 상세 / 주문완료 페이지 배너 (750*130)", copyCount: 1, mainMax: 44, mainLines: 2, excludeSpace: false, mainLimit: "2줄 44자 이내", subMax: 0, subLines: 0, subLimit: "없음 (1 COPY)", pdfPage: 27, cropBox: { x: 0.44, y: 0.22, w: 0.50, h: 0.60 }, note: "750*130px · 1 COPY 구성" },
+        { section: "MO 캐스팅/주문", bannerName: "[MO] 모바일 캐스팅 상세 / 주문완료 페이지 배너 (670*200)", copyCount: 1, mainMax: 36, mainLines: 2, excludeSpace: false, mainLimit: "2줄 36자 이내", subMax: 0, subLines: 0, subLimit: "없음 (1 COPY)", pdfPage: 28, cropBox: { x: 0.44, y: 0.22, w: 0.50, h: 0.60 }, note: "670*200px · 1 COPY 구성" },
+        { section: "MO 앱종료", bannerName: "[MO] 모바일 앱 종료 팝업 배너 (515*514)", copyCount: 2, mainMax: 16, mainLines: 2, excludeSpace: false, mainLimit: "최대 2줄 16자 이내", subMax: 16, subLines: 1, subLimit: "1줄 16자 이내", pdfPage: 29, cropBox: { x: 0.44, y: 0.22, w: 0.50, h: 0.60 }, note: "515*514px · 띄어쓰기 포함 기준" },
+        { section: "MO 검색창", bannerName: "[MO] 모바일 검색어 입력창 배너 (750*120)", copyCount: 2, mainMax: 14, mainLines: 1, excludeSpace: false, mainLimit: "1줄 14자 이내 (최소 10자)", subMax: 14, subLines: 1, subLimit: "1줄 14자 이내 (10자 이상 권장)", pdfPage: 30, cropBox: { x: 0.44, y: 0.22, w: 0.50, h: 0.60 }, note: "750*120px · 띄어쓰기 포함 기준" },
+        { section: "MO 웰컴스페셜", bannerName: "[MO] 모바일 웰컴 스페셜 배너 (670*180)", copyCount: 2, mainMax: 14, mainLines: 1, excludeSpace: false, mainLimit: "1줄 14자 이내", subMax: 14, subLines: 1, subLimit: "1줄 14자 이내", pdfPage: 31, cropBox: { x: 0.44, y: 0.22, w: 0.50, h: 0.60 }, note: "670*180px · 띄어쓰기 포함 기준" },
+        { section: "MO 스플래시", bannerName: "[MO] 모바일 스플래시 배너 (540*1180)", copyCount: 2, mainMax: 14, mainLines: 1, excludeSpace: false, mainLimit: "1줄 14자 이내", subMax: 14, subLines: 1, subLimit: "1줄 14자 이내", pdfPage: 32, cropBox: { x: 0.44, y: 0.22, w: 0.50, h: 0.60 }, note: "540*1180px · 띄어쓰기 포함 기준" }
       ]
     };
 
     function loadSpecsFromStorage() {
       try {
-        ["book_banner_specs_v2026_09", "book_banner_specs_v2026_12", "book_banner_specs_v2026_12_v2"].forEach((k) => {
-          localStorage.removeItem(k);
-        });
+        [
+          "book_banner_specs_v2026_09",
+          "book_banner_specs_v2026_12",
+          "book_banner_specs_v2026_12_v2",
+          "book_banner_specs_v2026_12_v3"
+        ].forEach((k) => localStorage.removeItem(k));
         const saved = localStorage.getItem(SPEC_STORAGE_KEY);
         if (saved) {
           const parsed = JSON.parse(saved);
@@ -576,22 +584,18 @@
       const rawName = String(bannerName || "").trim();
       const targetKey = normalizeBannerKey(rawName);
 
-      // 1. 완전 일치
       let found = list.find((s) => s.bannerName.trim().toLowerCase() === rawName.toLowerCase());
       if (found) return found;
 
-      // 2. 정규화 키 일치
       found = list.find((s) => normalizeBannerKey(s.bannerName) === targetKey);
       if (found) return found;
 
-      // 3. 부분 포함 일치
       found = list.find((s) => {
         const k = normalizeBannerKey(s.bannerName);
         return k && targetKey && (k.includes(targetKey) || targetKey.includes(k));
       });
       if (found) return found;
 
-      // 기본 폴백 규격
       return {
         section: plat,
         bannerName: rawName || "일반 배너",
@@ -630,7 +634,6 @@
       return weekStr;
     }
 
-    // 13자리 ISBN(978/979)을 10자리 ISBN으로 변환 (YES24 상품 이미지 URL 호환용)
     function isbn13ToIsbn10(isbn13) {
       const digits = String(isbn13 || "").replace(/[^0-9]/g, "");
       if (digits.length !== 13 || (!digits.startsWith("978") && !digits.startsWith("979"))) {
@@ -646,7 +649,6 @@
       return core9 + checkDigit;
     }
 
-    // 실제 이미지 로드가 가능한지 확인하는 헬퍼
     function verifyImageLoadable(url) {
       return new Promise((resolve) => {
         if (!url) return resolve(false);
@@ -672,7 +674,6 @@
       if (!cleanIsbn) return "";
       if (COVER_CACHE[cleanIsbn] !== undefined) return COVER_CACHE[cleanIsbn];
 
-      // 1) 한국 도서 표지 직접 조회 후보 (교보문고 ISBN13 · YES24 ISBN10)
       const candidates = [];
       if (cleanIsbn.length === 13) {
         candidates.push(`https://contents.kyobobook.co.kr/sih/fit-in/450x0/pdt/${cleanIsbn}.jpg`);
@@ -694,7 +695,6 @@
         }
       }
 
-      // 2) Google Books API 조회
       try {
         const res = await fetch(`https://www.googleapis.com/books/v1/volumes?q=isbn:${cleanIsbn}`);
         const json = await res.json();
@@ -710,7 +710,6 @@
         }
       } catch (e) {}
 
-      // 3) OpenLibrary 표지 이미지 폴백
       const openLibUrl = `https://covers.openlibrary.org/b/isbn/${cleanIsbn}-L.jpg?default=false`;
       const isValidOpenLib = await verifyImageLoadable(openLibUrl);
       if (isValidOpenLib) {
@@ -722,13 +721,14 @@
       return "";
     }
 
-    function getBookCoverFallbackSvg(title) {
-      const safeTitle = escapeHtml((title || "도서").slice(0, 14));
-      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="220" viewBox="0 0 160 220"><rect width="160" height="220" rx="10" fill="#F1F5F9"/><rect x="14" y="18" width="132" height="184" rx="6" fill="#FFFFFF" stroke="#CBD5E1" stroke-dasharray="4 3"/><text x="80" y="102" font-family="sans-serif" font-size="14" font-weight="bold" fill="#64748B" text-anchor="middle">표지미정</text><text x="80" y="124" font-family="sans-serif" font-size="10" fill="#94A3B8" text-anchor="middle">${safeTitle}</text></svg>`;
-      return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
-    }
-
-    function renderBookCoverSlotHtml({ src, alt, imgId = "", dataIsbn = "", imgClass = "w-full h-auto max-h-40 object-contain rounded-lg", placeholderClass = "w-full min-h-[120px] rounded-lg border border-dashed border-slate-300 bg-slate-100/90 text-slate-500 flex flex-col items-center justify-center p-2 text-center" }) {
+    function renderBookCoverSlotHtml({
+      src,
+      alt,
+      imgId = "",
+      dataIsbn = "",
+      imgClass = "w-full h-auto max-h-40 object-contain rounded-lg",
+      placeholderClass = "w-full min-h-[120px] rounded-lg border border-dashed border-slate-300 bg-slate-100/90 text-slate-500 flex flex-col items-center justify-center p-2 text-center"
+    }) {
       const hasImage = Boolean(src);
       const idAttr = imgId ? ` id="${escapeHtml(imgId)}"` : "";
       const isbnAttr = dataIsbn ? ` data-isbn="${escapeHtml(dataIsbn)}"` : "";
@@ -768,7 +768,6 @@
         return;
       }
 
-      // 도서명 기준으로 그룹화
       const groupsMap = new Map();
       BANNER_ITEMS.forEach((item, idx) => {
         const key = item.bookTitle || `미지정 도서 ${idx + 1}`;
@@ -822,7 +821,6 @@
                 class="bg-slate-50 border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-4 transition hover:border-slate-300"
                 data-row-card="${escapeHtml(item.rowId)}"
               >
-                <!-- 배너 헤더 -->
                 <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200">
                   <div class="flex items-center gap-2.5 min-w-0">
                     <img
@@ -869,9 +867,7 @@
                   </div>
                 </div>
 
-                <!-- 입력 영역 -->
                 <div class="grid grid-cols-1 ${isTwoCopy ? "lg:grid-cols-2" : ""} gap-4">
-                  <!-- 메인 COPY -->
                   <div class="space-y-1.5">
                     <div class="flex items-center justify-between gap-2">
                       <label class="text-xs font-extrabold text-slate-800">
@@ -897,7 +893,6 @@
                     >${escapeHtml(item.mainCopy)}</textarea>
                   </div>
 
-                  <!-- 서브 COPY (2 COPY일 때만 표시) -->
                   ${
                     isTwoCopy
                       ? `
@@ -930,7 +925,6 @@
                   }
                 </div>
 
-                <!-- 하단 가이드 요약 + 저장 버튼 -->
                 <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
                   <p class="text-xs font-medium text-slate-500">
                     ℹ️ ${escapeHtml(spec.note)}
@@ -963,7 +957,6 @@
 
         htmlParts.push(`
           <article class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm space-y-5">
-            <!-- 도서 헤더 (표지 크게 + 잘림 없이 object-contain / 미입력 시 표지미정) -->
             <div class="flex items-center gap-4 sm:gap-5 pb-4 border-b border-slate-200">
               <div id="bookCoverWrap_${gIdx}" class="w-24 sm:w-28 shrink-0 rounded-xl overflow-hidden bg-slate-50 border border-slate-200 p-1 shadow-xs flex items-center justify-center">
                 ${renderBookCoverSlotHtml({
@@ -988,7 +981,6 @@
               </div>
             </div>
 
-            <!-- 해당 도서의 배너 카드 목록 -->
             <div class="space-y-4">
               ${cardsHtml}
             </div>
@@ -998,7 +990,6 @@
 
       app.innerHTML = htmlParts.join("");
 
-      // 저장 버튼, YES24 미리보기 버튼, 배너명 클릭 상세 모달 바인딩
       app.querySelectorAll("[data-btn-save]").forEach((btn) => {
         btn.addEventListener("click", () => {
           const rowId = btn.getAttribute("data-btn-save");
@@ -1021,7 +1012,6 @@
         });
       });
 
-      // ISBN 기반 도서 표지 비동기 로드 (13자리 ISBN 하이픈/공백 제거 + 다양한 API 순차 조회)
       groups.forEach(async (grp, gIdx) => {
         if (!grp.isbn) return;
         const coverUrl = await fetchBookCoverByIsbn(grp.isbn);
@@ -1184,12 +1174,64 @@
       const pages = PDF_ASSETS[plat] || [];
       if (!pages.length) return null;
 
+      const rawBanner = String(spec.bannerName || "");
+      const key = normalizeBannerKey(rawBanner);
+      const sizeMatch = rawBanner.match(/\((\d+\s*\*\s*\d+)\)/);
+      const sizeToken = sizeMatch ? sizeMatch[1].replace(/\s+/g, "") : "";
+      const isMo = /\[MO\]|모바일/i.test(rawBanner);
+      const isPc = /\[PC\]/i.test(rawBanner);
+
+      if (key) {
+        const textMatched = pages.find((p) => {
+          const pTxt = String(p.text || "");
+          const pNorm = normalizeBannerKey(pTxt);
+          if (!pNorm.includes(key)) return false;
+          if (sizeToken && !pTxt.replace(/\s+/g, "").includes(sizeToken)) return false;
+          if (isMo && /\[PC\]/.test(pTxt) && !/\[MO\]|모바일/.test(pTxt)) return false;
+          if (isPc && /\[MO\]/.test(pTxt) && !/\[PC\]/.test(pTxt)) return false;
+          return true;
+        });
+        if (textMatched) return textMatched;
+      }
+
       if (spec.pdfPage) {
         const exact = pages.find((p) => Number(p.pageNum) === Number(spec.pdfPage));
         if (exact) return exact;
       }
-      const key = normalizeBannerKey(spec.bannerName);
-      return pages.find((p) => normalizeBannerKey(p.text).includes(key)) || null;
+
+      return pages.find((p) => key && normalizeBannerKey(p.text).includes(key)) || null;
+    }
+
+    function cropImageToSampleOnly(dataUrl, cropBox) {
+      return new Promise((resolve) => {
+        if (!dataUrl || !cropBox) return resolve(dataUrl);
+        const cacheKey = `${dataUrl.slice(0, 48)}_${dataUrl.length}_${cropBox.x}_${cropBox.y}_${cropBox.w}_${cropBox.h}`;
+        if (CROPPED_SAMPLE_CACHE[cacheKey]) return resolve(CROPPED_SAMPLE_CACHE[cacheKey]);
+
+        const img = new Image();
+        img.onload = () => {
+          try {
+            const sx = Math.max(0, Math.floor(img.width * cropBox.x));
+            const sy = Math.max(0, Math.floor(img.height * cropBox.y));
+            const sw = Math.min(img.width - sx, Math.floor(img.width * cropBox.w));
+            const sh = Math.min(img.height - sy, Math.floor(img.height * cropBox.h));
+            if (sw <= 20 || sh <= 20) return resolve(dataUrl);
+
+            const canvas = document.createElement("canvas");
+            canvas.width = sw;
+            canvas.height = sh;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
+            const cropped = canvas.toDataURL("image/jpeg", 0.86);
+            CROPPED_SAMPLE_CACHE[cacheKey] = cropped;
+            resolve(cropped);
+          } catch (e) {
+            resolve(dataUrl);
+          }
+        };
+        img.onerror = () => resolve(dataUrl);
+        img.src = dataUrl;
+      });
     }
 
     function buildSchematicSampleHtml(platform, spec) {
@@ -1198,40 +1240,41 @@
       const colorMap = {
         YES24: "from-blue-600 to-sky-500",
         "알라딘": "from-pink-600 to-rose-500",
-        "교보문고": "from-emerald-600 to-teal-500"
+        "교보문고": "from-emerald-700 to-teal-600"
       };
       const grad = colorMap[plat] || "from-slate-700 to-slate-600";
-
       return `
-        <div class="w-full p-4 bg-gradient-to-r ${grad} text-white rounded-xl flex items-center justify-between gap-4">
-          <div class="space-y-1.5 flex-1 min-w-0">
+        <div class="w-full p-4 bg-gradient-to-r ${grad} text-white flex items-center justify-between gap-3">
+          <div class="space-y-1 min-w-0 flex-1">
             <span class="inline-block px-2 py-0.5 rounded bg-white/20 text-[10px] font-extrabold">
-              ${escapeHtml(plat)} · ${escapeHtml(spec.section)}
+              ${escapeHtml(plat)} · ${escapeHtml(spec.section || "")}
             </span>
-            <p class="text-sm sm:text-base font-black leading-snug">
+            <p class="text-sm font-black leading-snug break-keep">
               메인 COPY 영역 (${escapeHtml(spec.mainLimit)})
             </p>
             ${
               isTwo
-                ? `<p class="text-xs font-semibold text-white/90">서브 COPY 영역 (${escapeHtml(spec.subLimit)})</p>`
-                : `<p class="text-[11px] font-semibold text-white/80">단독 1 COPY 구성 배너</p>`
+                ? `<p class="text-xs font-semibold text-white/90 leading-snug">서브 COPY 영역 (${escapeHtml(spec.subLimit)})</p>`
+                : ""
             }
           </div>
-          <div class="w-16 h-22 rounded-lg bg-white/20 border border-white/40 flex items-center justify-center text-[11px] font-extrabold shrink-0 text-center p-1">
-            도서<br/>표지
+          <div class="w-14 h-20 rounded-lg bg-white/95 text-slate-800 flex flex-col items-center justify-center shrink-0 shadow">
+            <span class="text-[10px] font-black">도서표지</span>
+            <span class="text-[9px] text-slate-500">샘플 시안</span>
           </div>
         </div>
       `;
     }
 
-    function showHoverPreview(targetEl, event) {
+    async function showHoverPreview(targetEl, event) {
       const platform = targetEl.getAttribute("data-preview-platform") || "";
       const bannerName = targetEl.getAttribute("data-preview-banner") || "";
-      const spec = getBannerSpec(platform, bannerName);
-      const asset = findPdfAssetForSpec(platform, spec);
+      const plat = normalizePlatform(platform);
+      const spec = getBannerSpec(plat, bannerName);
+      const asset = findPdfAssetForSpec(plat, spec);
 
       const popup = document.getElementById("hoverPreviewPopup");
-      document.getElementById("hoverPlatformLogo").src = getPlatformLogoDataUri(platform);
+      document.getElementById("hoverPlatformLogo").src = getPlatformLogoDataUri(plat);
       document.getElementById("hoverBannerTitle").textContent = bannerName;
       document.getElementById("hoverPreviewNote").textContent = `메인: ${spec.mainLimit}${
         Number(spec.copyCount) >= 2 ? ` / 서브: ${spec.subLimit}` : ""
@@ -1239,11 +1282,17 @@
 
       const body = document.getElementById("hoverPreviewBody");
       if (asset && (asset.cropImage || asset.fullImage)) {
-        body.innerHTML = `<img src="${asset.cropImage || asset.fullImage}" alt="${escapeHtml(
+        const rawSrc = asset.cropImage || asset.fullImage;
+        const needsAutoCrop =
+          spec.cropBox && (!asset.cropImage || asset.cropImage === asset.fullImage);
+        const displaySrc = needsAutoCrop
+          ? await cropImageToSampleOnly(rawSrc, spec.cropBox)
+          : rawSrc;
+        body.innerHTML = `<img src="${displaySrc}" alt="${escapeHtml(
           bannerName
-        )}" class="w-full h-auto max-h-48 object-contain" />`;
+        )}" class="w-full h-auto max-h-52 object-contain bg-white" />`;
       } else {
-        body.innerHTML = buildSchematicSampleHtml(platform, spec);
+        body.innerHTML = buildSchematicSampleHtml(plat, spec);
       }
 
       popup.classList.remove("hidden");
@@ -1253,511 +1302,134 @@
     function moveHoverPreview(event) {
       const popup = document.getElementById("hoverPreviewPopup");
       if (popup.classList.contains("hidden")) return;
-
-      const pad = 16;
+      const offset = 16;
       const rect = popup.getBoundingClientRect();
-      let x = event.clientX + pad;
-      let y = event.clientY + pad;
-
-      if (x + rect.width > window.innerWidth - 12) {
-        x = Math.max(12, event.clientX - rect.width - pad);
+      let left = event.clientX + offset;
+      let top = event.clientY + offset;
+      if (left + rect.width > window.innerWidth - 12) {
+        left = Math.max(12, event.clientX - rect.width - offset);
       }
-      if (y + rect.height > window.innerHeight - 12) {
-        y = Math.max(12, window.innerHeight - rect.height - 12);
+      if (top + rect.height > window.innerHeight - 12) {
+        top = Math.max(12, window.innerHeight - rect.height - 12);
       }
-
-      popup.style.left = `${x}px`;
-      popup.style.top = `${y}px`;
+      popup.style.left = `${left}px`;
+      popup.style.top = `${top}px`;
     }
 
     function hideHoverPreview() {
       document.getElementById("hoverPreviewPopup").classList.add("hidden");
     }
 
-    function openBannerDetailModal(platform, bannerName) {
+    async function openBannerDetailModal(platform, bannerName) {
       hideHoverPreview();
       const plat = normalizePlatform(platform);
       const spec = getBannerSpec(plat, bannerName);
       const asset = findPdfAssetForSpec(plat, spec);
 
       document.getElementById("detailPlatformLogo").src = getPlatformLogoDataUri(plat);
-      document.getElementById("detailSectionBadge").textContent = `${plat} · ${spec.section}`;
-      document.getElementById("detailModalTitle").textContent = spec.bannerName;
+      document.getElementById("detailSectionBadge").textContent = `${plat} · ${spec.section || "배너 가이드"}`;
+      document.getElementById("detailModalTitle").textContent = bannerName;
 
       const body = document.getElementById("detailModalBody");
-      const isTwo = Number(spec.copyCount) >= 2;
+      let visualHtml = "";
 
-      let imageSectionHtml = "";
       if (asset && (asset.fullImage || asset.cropImage)) {
-        const imgSrc = asset.fullImage || asset.cropImage;
-        imageSectionHtml = `
-          <div class="bg-white border border-slate-200 rounded-2xl p-3 sm:p-4 shadow-xs space-y-2">
-            <div class="flex items-center justify-between text-xs font-bold text-slate-500">
-              <span>📄 가이드 원본 샘플 시안 (PDF p.${asset.pageNum})</span>
-              <span>스크롤하여 전체 시안을 확인하세요</span>
-            </div>
-            <div class="rounded-xl overflow-hidden border border-slate-200 bg-slate-100">
-              <img src="${imgSrc}" alt="${escapeHtml(spec.bannerName)}" class="w-full h-auto block" />
+        const fullSrc = asset.fullImage || asset.cropImage;
+        let croppedSrc = asset.cropImage || "";
+        if (spec.cropBox && (!croppedSrc || croppedSrc === fullSrc)) {
+          croppedSrc = await cropImageToSampleOnly(fullSrc, spec.cropBox);
+        }
+        visualHtml = `
+          <div class="space-y-4">
+            ${
+              croppedSrc && croppedSrc !== fullSrc
+                ? `<div class="bg-white border border-slate-200 rounded-2xl p-4 space-y-2">
+                    <span class="inline-block px-2.5 py-0.5 rounded-md text-xs font-extrabold bg-emerald-100 text-emerald-800">
+                      샘플 배너 영역 크롭 미리보기
+                    </span>
+                    <div class="flex justify-center bg-slate-50 rounded-xl p-3 border border-slate-100">
+                      <img src="${croppedSrc}" alt="${escapeHtml(bannerName)} 샘플" class="max-h-72 w-auto object-contain rounded-lg shadow-xs" />
+                    </div>
+                  </div>`
+                : ""
+            }
+            <div class="bg-white border border-slate-200 rounded-2xl p-4 space-y-2">
+              <span class="inline-block px-2.5 py-0.5 rounded-md text-xs font-extrabold bg-slate-800 text-white">
+                가이드 원본 페이지 (p.${asset.pageNum || spec.pdfPage || 1})
+              </span>
+              <div class="flex justify-center bg-slate-50 rounded-xl p-2 border border-slate-100">
+                <img src="${fullSrc}" alt="${escapeHtml(bannerName)} 원본 가이드" class="w-full h-auto object-contain rounded-lg" />
+              </div>
             </div>
           </div>
         `;
       } else {
-        imageSectionHtml = `
-          <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs space-y-3">
-            <p class="text-xs font-bold text-slate-500">📐 배너 레이아웃 구조 미리보기</p>
+        visualHtml = `
+          <div class="bg-white border border-slate-200 rounded-2xl overflow-hidden">
             ${buildSchematicSampleHtml(plat, spec)}
           </div>
         `;
       }
 
       body.innerHTML = `
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div class="bg-white border border-slate-200 rounded-xl p-4">
-            <span class="text-[11px] font-bold text-slate-400 block">카피 구성 및 공백 기준</span>
-            <span class="text-sm font-extrabold text-slate-900 mt-1 block">
-              ${isTwo ? "2 COPY (메인 + 서브)" : "1 COPY (단독)"} · ${spec.excludeSpace ? "공백제외" : "공백포함"}
-            </span>
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs sm:text-sm">
+          <div class="bg-slate-50 rounded-xl p-3 border border-slate-200">
+            <span class="text-[11px] font-bold text-slate-500 block">메인 COPY 규격</span>
+            <strong class="text-slate-900 font-extrabold">${escapeHtml(spec.mainLimit)}</strong>
           </div>
-          <div class="bg-white border border-slate-200 rounded-xl p-4">
-            <span class="text-[11px] font-bold text-slate-400 block">메인 COPY 제한</span>
-            <span class="text-sm font-extrabold text-blue-600 mt-1 block">${escapeHtml(spec.mainLimit)}</span>
+          <div class="bg-slate-50 rounded-xl p-3 border border-slate-200">
+            <span class="text-[11px] font-bold text-slate-500 block">서브 COPY 규격</span>
+            <strong class="text-slate-900 font-extrabold">${escapeHtml(spec.subLimit)}</strong>
           </div>
-          <div class="bg-white border border-slate-200 rounded-xl p-4">
-            <span class="text-[11px] font-bold text-slate-400 block">서브 COPY 제한</span>
-            <span class="text-sm font-extrabold text-indigo-600 mt-1 block">${escapeHtml(spec.subLimit)}</span>
+          <div class="bg-slate-50 rounded-xl p-3 border border-slate-200">
+            <span class="text-[11px] font-bold text-slate-500 block">공백 기준 및 구성</span>
+            <strong class="text-slate-900 font-extrabold">${spec.excludeSpace ? "공백제외" : "공백포함"} · ${
+              Number(spec.copyCount) >= 2 ? "2 COPY" : "1 COPY"
+            }</strong>
+          </div>
+          <div class="sm:col-span-3 bg-amber-50/70 border border-amber-200 rounded-xl p-3 text-xs font-semibold text-slate-800">
+            📌 <strong>제작 유의사항:</strong> ${escapeHtml(spec.note)}
           </div>
         </div>
-
-        <div class="bg-amber-50 border border-amber-200 rounded-xl p-4 text-xs sm:text-sm font-semibold text-amber-900">
-          📌 <strong>제작 유의사항:</strong> ${escapeHtml(spec.note)}
-        </div>
-
-        ${imageSectionHtml}
+        ${visualHtml}
       `;
 
       document.getElementById("bannerDetailModal").classList.remove("hidden");
     }
 
     // =========================================================================
-    // 6-2. YES24 전용 실시간 배너 시뮬레이터 (입력한 COPY + 도서 표지 자동 합성)
+    // 7. YES24 전용 실시간 배너 시뮬레이터 모달
     // =========================================================================
     function getYes24BannerLayoutConfig(bannerName) {
-      const k = normalizeBannerKey(bannerName);
-
-      if (k.includes("예스나우") || k.includes("스페셜pick")) {
-        return {
-          size: "1089 × 421 px",
-          layout: "wide-right-cover",
-          aspectClass: "aspect-[1089/421]",
-          maxWidthClass: "max-w-3xl",
-          hasViewport: true,
-          bgOptions: ["#FFFFFF", "#CAE8FF"]
-        };
+      const name = String(bannerName || "").trim();
+      if (name.includes("스페셜 Pick")) {
+        return { width: 1089, height: 421, ratioLabel: "1089 × 421px", mode: "wide-right-book", defaultBg: "#CAE8FF", palettes: ["#CAE8FF", "#FFFFFF", "#F3F3F1", "#CEDB53", "#FFB6F7"] };
       }
-      if (k.includes("국내도서빅")) {
-        return {
-          size: "959 × 421 px",
-          layout: "wide-right-cover",
-          aspectClass: "aspect-[959/421]",
-          maxWidthClass: "max-w-3xl",
-          hasViewport: false,
-          bgOptions: ["#CAE8FF", "#F3F3F1", "#A1A2A7", "#CEDB53", "#66BEFF", "#FFB6F7"]
-        };
+      if (name.includes("국내도서 빅")) {
+        return { width: 959, height: 421, ratioLabel: "959 × 421px", mode: "wide-right-book", defaultBg: "#CEDB53", palettes: ["#CEDB53", "#CAE8FF", "#66BEFF", "#FFB6F7", "#F3F3F1", "#FFFFFF"] };
       }
-      if (k.includes("모바일웰컴상단") || k.includes("웰컴트렌드") || k.includes("모바일국내도서상단") || k.includes("모바일상품상세중단") || k.includes("모바일베스트셀러팝업") || k.includes("이벤트상단") || k.includes("앱푸시")) {
-        return {
-          size: "720 × 360 px",
-          layout: "wide-right-cover",
-          aspectClass: "aspect-[2/1]",
-          maxWidthClass: "max-w-2xl",
-          hasViewport: false,
-          bgOptions: ["#F3F3F1", "#CAE8FF", "#CEDB53", "#66BEFF", "#FFB6F7", "#041242"]
-        };
+      if (name.includes("웰컴 상단") || name.includes("웰컴 트렌드") || name.includes("이벤트 상단")) {
+        return { width: 720, height: 360, ratioLabel: "720 × 360px", mode: "wide-right-book", defaultBg: "#CAE8FF", palettes: ["#CAE8FF", "#FFFFFF", "#66BEFF", "#CEDB53", "#FFB6F7"] };
       }
-      if (k.includes("검색창")) {
-        const isMo = k.includes("모바일");
-        return {
-          size: isMo ? "모바일 검색창 (텍스트형)" : "PC 통합검색창 (텍스트형)",
-          layout: "searchbar",
-          aspectClass: "",
-          maxWidthClass: "max-w-2xl",
-          hasViewport: false,
-          bgOptions: ["#FFFFFF"]
-        };
+      if (name.includes("웰컴 팝업") && !name.includes("모바일")) {
+        return { width: 420, height: 254, ratioLabel: "420 × 254px", mode: "left-book-dark", defaultBg: "#283593", palettes: ["#283593", "#993333", "#1E293B", "#0F766E"] };
       }
-      if (k.includes("어깨")) {
-        return {
-          size: "360 × 224 px",
-          layout: "left-cover-horizontal",
-          aspectClass: "aspect-[360/224]",
-          maxWidthClass: "max-w-md",
-          hasViewport: false,
-          bgOptions: ["#FFFFFF"]
-        };
+      if (name.includes("화제의 책") || name.includes("이주의 책") || name.includes("이책 어때")) {
+        return { width: 245, height: 421, ratioLabel: "245 × 421px", mode: "vertical-card", defaultBg: "#FFFFFF", palettes: ["#FFFFFF"] };
       }
-      if (k.includes("웰컴팝업") && !k.includes("모바일")) {
-        return {
-          size: "420 × 254 px",
-          layout: "pc-welcome-popup",
-          aspectClass: "aspect-[420/254]",
-          maxWidthClass: "max-w-lg",
-          hasViewport: false,
-          bgOptions: ["#993333", "#333399", "#339966", "#663399", "#996633"]
-        };
+      if (name.includes("총알검색 빅")) {
+        return { width: 360, height: 600, ratioLabel: "360 × 600px", mode: "vertical-card", defaultBg: "#F8FAFC", palettes: ["#F8FAFC", "#FFFFFF", "#CAE8FF"] };
       }
-      if (k.includes("화제의책") || k.includes("이주의책") || k.includes("이책어때")) {
-        return {
-          size: "245 × 421 px",
-          layout: "vertical-top-copy",
-          aspectClass: "aspect-[245/421]",
-          maxWidthClass: "max-w-[290px]",
-          hasViewport: true,
-          bgOptions: ["#FFFFFF"]
-        };
+      if (name.includes("웰컴 플로팅")) {
+        return { width: 374, height: 540, ratioLabel: "374 × 540px", mode: "vertical-card", defaultBg: "#FFFFFF", palettes: ["#FFFFFF", "#CAE8FF", "#F3F3F1"] };
       }
-      if (k.includes("좌측미니")) {
-        return {
-          size: "376 × 198 px",
-          layout: "wide-right-cover-compact",
-          aspectClass: "aspect-[376/198]",
-          maxWidthClass: "max-w-md",
-          hasViewport: false,
-          bgOptions: ["#FFFFFF"]
-        };
+      if (name.includes("모바일") && (name.includes("웰컴 팝업") || name.includes("타겟팅") || name.includes("앱 인트로"))) {
+        return { width: 1080, height: 1080, ratioLabel: "1080 × 1080px", mode: "square-mobile", defaultBg: "#CAE8FF", palettes: ["#CAE8FF", "#FFFFFF", "#CEDB53", "#FFB6F7"] };
       }
-      if (k.includes("출판사추천")) {
-        return {
-          size: "316 × 200 px",
-          layout: "left-cover-horizontal",
-          aspectClass: "aspect-[316/200]",
-          maxWidthClass: "max-w-md",
-          hasViewport: false,
-          bgOptions: ["#ECF5FE"]
-        };
+      if (name.includes("검색창")) {
+        return { width: 640, height: 76, ratioLabel: "검색창 텍스트 구좌", mode: "searchbar", defaultBg: "#FFFFFF", palettes: ["#FFFFFF"] };
       }
-      if (k.includes("웰컴플로팅")) {
-        return {
-          size: "374 × 540 px",
-          layout: "vertical-sub-first",
-          aspectClass: "aspect-[374/540]",
-          maxWidthClass: "max-w-[340px]",
-          hasViewport: false,
-          bgOptions: ["#FFFFFF"]
-        };
-      }
-      if (k.includes("검색결과미니")) {
-        return {
-          size: "440 × 160 px",
-          layout: "left-cover-horizontal",
-          aspectClass: "aspect-[440/160]",
-          maxWidthClass: "max-w-lg",
-          hasViewport: false,
-          bgOptions: ["#FFFFFF"]
-        };
-      }
-      if (k.includes("총알검색빅")) {
-        return {
-          size: "360 × 600 px",
-          layout: "vertical-top-cover",
-          aspectClass: "aspect-[360/600]",
-          maxWidthClass: "max-w-[330px]",
-          hasViewport: false,
-          bgOptions: ["#FFFFFF"]
-        };
-      }
-      if (k.includes("키워드배너")) {
-        const isMo = k.includes("모바일");
-        return {
-          size: isMo ? "596 × 156 px" : "1460 × 160 px",
-          layout: "left-cover-horizontal",
-          aspectClass: isMo ? "aspect-[596/156]" : "aspect-[1460/220]",
-          maxWidthClass: "max-w-3xl",
-          hasViewport: false,
-          bgOptions: ["#FFFDF0", "#CAE8FF", "#F3F3F1", "#D4EFD6"]
-        };
-      }
-      if (k.includes("상품상세플로팅")) {
-        return {
-          size: "자동 제작형 플로팅",
-          layout: "left-cover-sub-top",
-          aspectClass: "aspect-[420/210]",
-          maxWidthClass: "max-w-lg",
-          hasViewport: false,
-          bgOptions: ["#FFFFFF"]
-        };
-      }
-      if (k.includes("상품상세중단") && !k.includes("모바일")) {
-        return {
-          size: "218 × 100 px",
-          layout: "left-cover-sub-top",
-          aspectClass: "aspect-[218/100]",
-          maxWidthClass: "max-w-sm",
-          hasViewport: false,
-          bgOptions: ["#FFFFFF"]
-        };
-      }
-      if (k.includes("상품상세하단")) {
-        return {
-          size: "188 × 345 px",
-          layout: "vertical-top-cover",
-          aspectClass: "aspect-[188/345]",
-          maxWidthClass: "max-w-[260px]",
-          hasViewport: false,
-          bgOptions: ["#FFFFFF"]
-        };
-      }
-      if (k.includes("모바일웰컴중단") || k.includes("모바일베스트셀러상단") || k.includes("검색창상세하단")) {
-        return {
-          size: "600 × 180 px",
-          layout: "left-cover-horizontal",
-          aspectClass: "aspect-[600/180]",
-          maxWidthClass: "max-w-2xl",
-          hasViewport: false,
-          bgOptions: ["#0B3566", "#1E293B", "#7C2D12", "#14532D"]
-        };
-      }
-      if (k.includes("모바일국내도서중단")) {
-        return {
-          size: "모바일 국내도서 중단 배너",
-          layout: "left-cover-horizontal",
-          aspectClass: "aspect-[640/170]",
-          maxWidthClass: "max-w-2xl",
-          hasViewport: false,
-          bgOptions: ["#339966", "#003366", "#993366", "#663399"]
-        };
-      }
-      if (k.includes("모바일웰컴팝업") || k.includes("타겟팅") || k.includes("앱인트로")) {
-        return {
-          size: k.includes("앱인트로") ? "2560 × 2560 px (1:1)" : "1080 × 1080 px (1:1)",
-          layout: "square-mobile",
-          aspectClass: "aspect-square",
-          maxWidthClass: "max-w-md",
-          hasViewport: false,
-          bgOptions: ["#66BEFF", "#CAE8FF", "#F3F3F1", "#FDEFA9", "#D4EFD6", "#F0C1BD"]
-        };
-      }
-
-      return {
-        size: "1089 × 421 px (표준)",
-        layout: "wide-right-cover",
-        aspectClass: "aspect-[1089/421]",
-        maxWidthClass: "max-w-3xl",
-        hasViewport: false,
-        bgOptions: ["#FFFFFF", "#CAE8FF", "#F3F3F1"]
-      };
-    }
-
-    function isDarkHexColor(hex) {
-      const clean = String(hex || "").replace("#", "");
-      if (clean.length !== 6) return false;
-      const r = parseInt(clean.slice(0, 2), 16);
-      const g = parseInt(clean.slice(2, 4), 16);
-      const b = parseInt(clean.slice(4, 6), 16);
-      const brightness = (r * 299 + g * 587 + b * 114) / 1000;
-      return brightness < 135;
-    }
-
-    function formatLinesHtml(text, fallbackText) {
-      const val = String(text || "").trim() || fallbackText;
-      return escapeHtml(val).replace(/\r?\n/g, "<br/>");
-    }
-
-    function renderPreviewCoverContent(coverUrl, bookTitle, extraImgClass = "") {
-      if (coverUrl) {
-        return `<img src="${coverUrl}" alt="${escapeHtml(bookTitle)}" class="${extraImgClass}" />`;
-      }
-      return `<div class="w-full h-full min-h-[72px] rounded border border-dashed border-slate-400/80 bg-slate-100/95 text-slate-600 flex items-center justify-center px-2 text-center"><span class="text-xs font-extrabold tracking-tight">표지미정</span></div>`;
-    }
-
-    function renderYes24PreviewCanvas(item, spec, cfg, selectedBg, coverUrl) {
-      const mainEl = document.querySelector(`[data-input-main="${CSS.escape(item.rowId)}"]`);
-      const subEl = document.querySelector(`[data-input-sub="${CSS.escape(item.rowId)}"]`);
-      const mainText = mainEl ? mainEl.value : item.mainCopy;
-      const subText = subEl ? subEl.value : item.subCopy;
-      const isTwoCopy = Number(spec.copyCount) >= 2;
-      const darkBg = isDarkHexColor(selectedBg);
-      const mainColor = darkBg ? "#FFFFFF" : "#111827";
-      const subColor = darkBg ? "rgba(255,255,255,0.88)" : "#374151";
-
-      const mainHtml = formatLinesHtml(mainText, "메인 COPY를 입력해 주세요");
-      const subHtml = isTwoCopy ? formatLinesHtml(subText, "서브 COPY를 입력해 주세요") : "";
-
-      if (cfg.layout === "searchbar") {
-        return `
-          <div class="w-full max-w-2xl mx-auto bg-white border-2 border-blue-600 rounded-2xl p-4 sm:p-5 shadow-md space-y-3">
-            <div class="flex items-center justify-between text-[11px] font-bold text-slate-400">
-              <span>YES24 상단 검색창 노출 시뮬레이션</span>
-              <span>텍스트형 구좌</span>
-            </div>
-            <div class="flex items-center gap-3 px-4 py-3 rounded-full border-2 border-[#0080FF] bg-white shadow-xs">
-              <span class="text-sm font-black text-[#0080FF] shrink-0">yes24</span>
-              <span class="text-slate-300">|</span>
-              <span class="text-sm sm:text-base font-bold text-slate-800 truncate flex-1">${mainHtml}</span>
-              <span class="text-[#0080FF] font-black text-base shrink-0">🔍</span>
-            </div>
-          </div>
-        `;
-      }
-
-      if (cfg.layout === "wide-right-cover" || cfg.layout === "wide-right-cover-compact") {
-        return `
-          <div
-            class="relative w-full ${cfg.maxWidthClass} ${cfg.aspectClass} mx-auto rounded-xl border border-slate-300 shadow-lg overflow-hidden flex items-center justify-between px-6 sm:px-12 py-5 transition-colors"
-            style="background-color: ${selectedBg};"
-          >
-            <div class="flex-1 min-w-0 pr-4 sm:pr-8 space-y-2 sm:space-y-3 z-10">
-              <p class="text-lg sm:text-2xl md:text-[26px] font-black leading-tight tracking-tight break-keep" style="color: ${mainColor};">
-                ${mainHtml}
-              </p>
-              ${
-                isTwoCopy
-                  ? `<p class="text-xs sm:text-base font-medium leading-snug break-keep" style="color: ${subColor};">${subHtml}</p>`
-                  : ""
-              }
-            </div>
-            <div class="h-[74%] aspect-[3/4] shrink-0 flex items-center justify-center z-10">
-              ${renderPreviewCoverContent(coverUrl, item.bookTitle, "h-full w-auto object-contain rounded shadow-md border border-black/10 bg-white")}
-            </div>
-            ${
-              cfg.hasViewport
-                ? `<div class="absolute bottom-0 inset-x-0 h-[10%] bg-slate-900/80 text-sky-300 text-[10px] sm:text-[11px] font-bold px-4 flex items-center">
-                    뷰포트 (실제 노출 시 하단 일부가 가려지는 안전 여백 영역)
-                  </div>`
-                : ""
-            }
-          </div>
-        `;
-      }
-
-      if (cfg.layout === "pc-welcome-popup") {
-        return `
-          <div
-            class="relative w-full ${cfg.maxWidthClass} ${cfg.aspectClass} mx-auto rounded-xl border-8 border-black/25 shadow-xl overflow-hidden flex items-center gap-4 sm:gap-5 px-5 py-4 text-white transition-colors"
-            style="background-color: ${selectedBg};"
-          >
-            <span class="absolute top-2 right-2.5 text-[10px] font-bold opacity-75">AD</span>
-            <div class="h-[84%] aspect-[3/4] shrink-0 flex items-center justify-center">
-              ${renderPreviewCoverContent(coverUrl, item.bookTitle, "h-full w-auto object-contain bg-white")}
-            </div>
-            <div class="flex-1 min-w-0 space-y-2">
-              <p class="text-base sm:text-xl font-black leading-tight break-keep">${mainHtml}</p>
-              ${isTwoCopy ? `<p class="text-xs sm:text-sm font-medium text-white/90 leading-snug break-keep">${subHtml}</p>` : ""}
-              <p class="text-[11px] font-medium text-white/75 pt-1 truncate">${escapeHtml(item.bookTitle)}</p>
-            </div>
-          </div>
-        `;
-      }
-
-      if (cfg.layout === "left-cover-horizontal" || cfg.layout === "left-cover-sub-top") {
-        const subFirst = cfg.layout === "left-cover-sub-top";
-        return `
-          <div
-            class="relative w-full ${cfg.maxWidthClass} ${cfg.aspectClass} mx-auto rounded-xl border border-slate-300 shadow-lg overflow-hidden flex items-center gap-4 sm:gap-6 px-5 sm:px-7 py-3.5 transition-colors"
-            style="background-color: ${selectedBg};"
-          >
-            <div class="h-[80%] aspect-[3/4] shrink-0 flex items-center justify-center">
-              ${renderPreviewCoverContent(coverUrl, item.bookTitle, "h-full w-auto object-contain rounded shadow-xs border border-black/10 bg-white")}
-            </div>
-            <div class="flex-1 min-w-0 space-y-1.5">
-              ${
-                subFirst && isTwoCopy
-                  ? `<p class="text-xs sm:text-sm font-bold text-blue-600 leading-snug break-keep">${subHtml}</p>`
-                  : ""
-              }
-              <p class="text-base sm:text-xl font-black leading-tight tracking-tight break-keep" style="color: ${mainColor};">
-                ${mainHtml}
-              </p>
-              ${
-                !subFirst && isTwoCopy
-                  ? `<p class="text-xs sm:text-sm font-medium leading-snug break-keep" style="color: ${subColor};">${subHtml}</p>`
-                  : ""
-              }
-            </div>
-          </div>
-        `;
-      }
-
-      if (cfg.layout === "vertical-top-copy" || cfg.layout === "vertical-sub-first") {
-        const subFirst = cfg.layout === "vertical-sub-first";
-        return `
-          <div
-            class="relative w-full ${cfg.maxWidthClass} ${cfg.aspectClass} mx-auto rounded-xl border border-slate-300 shadow-lg overflow-hidden flex flex-col justify-between p-5 text-center transition-colors"
-            style="background-color: ${selectedBg};"
-          >
-            <div class="space-y-1.5 pt-1">
-              ${
-                subFirst && isTwoCopy
-                  ? `<p class="text-xs sm:text-sm font-bold" style="color: ${subColor};">${subHtml}</p>`
-                  : ""
-              }
-              <p class="text-base sm:text-lg font-black leading-snug break-keep" style="color: ${mainColor};">
-                ${mainHtml}
-              </p>
-              ${
-                !subFirst && isTwoCopy
-                  ? `<p class="text-xs font-medium leading-snug break-keep" style="color: ${subColor};">${subHtml}</p>`
-                  : ""
-              }
-            </div>
-            <div class="flex-1 flex items-center justify-center py-3 min-h-0">
-              ${renderPreviewCoverContent(coverUrl, item.bookTitle, "max-h-full w-auto object-contain rounded shadow-md border border-black/10 bg-white")}
-            </div>
-            ${
-              cfg.hasViewport
-                ? `<div class="absolute bottom-0 inset-x-0 h-[8%] bg-slate-900/80 text-sky-300 text-[10px] font-bold flex items-center justify-center">
-                    뷰포트(가려지는 부분)
-                  </div>`
-                : ""
-            }
-          </div>
-        `;
-      }
-
-      if (cfg.layout === "vertical-top-cover") {
-        return `
-          <div
-            class="relative w-full ${cfg.maxWidthClass} ${cfg.aspectClass} mx-auto rounded-xl border border-slate-300 shadow-lg overflow-hidden flex flex-col justify-between p-5 text-center transition-colors"
-            style="background-color: ${selectedBg};"
-          >
-            <div class="h-[58%] flex items-center justify-center">
-              ${renderPreviewCoverContent(coverUrl, item.bookTitle, "max-h-full w-auto object-contain rounded shadow-md border border-black/10 bg-white")}
-            </div>
-            <div class="space-y-1.5 pt-2">
-              <p class="text-base sm:text-lg font-black leading-snug break-keep" style="color: ${mainColor};">
-                ${mainHtml}
-              </p>
-              ${
-                isTwoCopy
-                  ? `<p class="text-xs font-medium leading-snug break-keep" style="color: ${subColor};">${subHtml}</p>`
-                  : ""
-              }
-            </div>
-          </div>
-        `;
-      }
-
-      // square-mobile (모바일 웰컴 팝업 / 앱 인트로 / 앱·웹 타겟팅)
-      return `
-        <div
-          class="relative w-full ${cfg.maxWidthClass} ${cfg.aspectClass} mx-auto rounded-2xl border border-slate-300 shadow-xl overflow-hidden flex flex-col justify-between p-6 sm:p-8 text-center transition-colors"
-          style="background-color: ${selectedBg};"
-        >
-          <span class="absolute bottom-3 right-4 text-[11px] font-bold opacity-60" style="color: ${mainColor};">AD</span>
-          <div class="space-y-2 pt-1">
-            <p class="text-xl sm:text-2xl font-black leading-tight tracking-tight break-keep" style="color: ${mainColor};">
-              ${mainHtml}
-            </p>
-            ${
-              isTwoCopy
-                ? `<p class="text-xs sm:text-sm font-semibold leading-snug break-keep" style="color: ${subColor};">${subHtml}</p>`
-                : ""
-            }
-          </div>
-          <div class="flex-1 flex items-center justify-center pt-4 min-h-0">
-            ${renderPreviewCoverContent(coverUrl, item.bookTitle, "max-h-full w-auto object-contain rounded-lg shadow-lg border border-black/10 bg-white")}
-          </div>
-        </div>
-      `;
+      return { width: 600, height: 220, ratioLabel: "가로형 이미지 배너", mode: "left-book-light", defaultBg: "#FFFFFF", palettes: ["#FFFFFF", "#ECF5FE", "#CAE8FF", "#F3F3F1"] };
     }
 
     async function openYes24BannerPreviewModal(rowId) {
@@ -1765,130 +1437,157 @@
       if (!item) return;
 
       const spec = getBannerSpec("YES24", item.bannerName);
-      const cfg = getYes24BannerLayoutConfig(item.bannerName);
+      const layout = getYes24BannerLayoutConfig(item.bannerName);
+      const mainEl = document.querySelector(`[data-input-main="${CSS.escape(rowId)}"]`);
+      const subEl = document.querySelector(`[data-input-sub="${CSS.escape(rowId)}"]`);
+      const mainText = (mainEl ? mainEl.value : item.mainCopy) || "메인 COPY를 입력해 주세요";
+      const subText = (subEl ? subEl.value : item.subCopy) || "서브 COPY 영역";
+      const isTwo = Number(spec.copyCount) >= 2;
 
-      // 현재 입력창의 실시간 텍스트 및 글자수 초과 여부 확인
-      const mainEl = document.querySelector(`[data-input-main="${CSS.escape(item.rowId)}"]`);
-      const subEl = document.querySelector(`[data-input-sub="${CSS.escape(item.rowId)}"]`);
-      const currentMainText = mainEl ? mainEl.value : item.mainCopy;
-      const currentSubText = subEl ? subEl.value : item.subCopy;
+      const mainCnt = countCharsByRule(mainEl ? mainEl.value : item.mainCopy, spec.excludeSpace);
+      const mainLns = countLines(mainEl ? mainEl.value : item.mainCopy);
+      const subCnt = isTwo ? countCharsByRule(subEl ? subEl.value : item.subCopy, spec.excludeSpace) : 0;
+      const subLns = isTwo ? countLines(subEl ? subEl.value : item.subCopy) : 0;
+      const isOverLimit =
+        mainCnt > spec.mainMax ||
+        mainLns > Number(spec.mainLines || 2) ||
+        (isTwo && (subCnt > spec.subMax || subLns > Number(spec.subLines || 1)));
 
-      const mainCnt = countCharsByRule(currentMainText, spec.excludeSpace);
-      const subCnt = Number(spec.copyCount) >= 2 ? countCharsByRule(currentSubText, spec.excludeSpace) : 0;
-      const isMainOver = mainCnt > spec.mainMax;
-      const isSubOver = Number(spec.copyCount) >= 2 && subCnt > spec.subMax;
-      const isCopyOver = isMainOver || isSubOver;
-
-      // 동일 도서의 ISBN 찾기 또는 화면에 이미 로드된 표지 이미지 재사용 (없으면 빈 값 -> 표지미정)
-      const bookItemWithIsbn =
-        BANNER_ITEMS.find((x) => x.bookTitle === item.bookTitle && x.isbn) || item;
-      let coverUrl = "";
-
-      const cleanTargetIsbn = String(bookItemWithIsbn.isbn || "").replace(/[^0-9Xx]/g, "").toUpperCase();
-      if (cleanTargetIsbn) {
-        if (COVER_CACHE[cleanTargetIsbn]) {
-          coverUrl = COVER_CACHE[cleanTargetIsbn];
-        } else {
-          const domCoverImg = document.querySelector(`img[alt="${CSS.escape(item.bookTitle)}"]`);
-          if (domCoverImg && domCoverImg.src && !domCoverImg.src.startsWith("data:image/svg+xml")) {
-            coverUrl = domCoverImg.src;
-          } else {
-            const fetched = await fetchBookCoverByIsbn(cleanTargetIsbn);
-            if (fetched) coverUrl = fetched;
-          }
-        }
+      const cleanIsbn = String(item.isbn || "").replace(/[^0-9Xx]/g, "").toUpperCase();
+      let coverUrl = cleanIsbn ? COVER_CACHE[cleanIsbn] || "" : "";
+      if (cleanIsbn && !coverUrl) {
+        coverUrl = await fetchBookCoverByIsbn(cleanIsbn);
       }
 
-      let currentBg = cfg.bgOptions[0] || "#FFFFFF";
-
       document.getElementById("yesPreviewLogo").src = getPlatformLogoDataUri("YES24");
-      document.getElementById("yesPreviewSubBadge").textContent = `YES24 ${spec.section} · 규격 ${cfg.size}`;
-      document.getElementById("yesPreviewTitle").textContent = `${item.bannerName} — ${item.bookTitle}`;
+      document.getElementById("yesPreviewTitle").textContent = `${item.bannerName} (${layout.ratioLabel})`;
 
-      const body = document.getElementById("yesPreviewBody");
-      const overWarningHtml = isCopyOver
-        ? `
-          <div class="bg-rose-600 text-white rounded-xl px-4 py-3.5 shadow-md flex items-center justify-between gap-3 animate-pulse">
-            <div class="flex items-center gap-2.5">
-              <span class="text-lg">🚨</span>
-              <div>
-                <p class="text-sm sm:text-base font-black tracking-tight">COPY수를 조절해주세요</p>
-                <p class="text-xs font-semibold text-rose-100 mt-0.5">
-                  ${isMainOver ? `메인 COPY 초과 (${mainCnt}/${spec.mainMax}자)` : ""}
-                  ${isMainOver && isSubOver ? " · " : ""}
-                  ${isSubOver ? `서브 COPY 초과 (${subCnt}/${spec.subMax}자)` : ""}
-                </p>
-              </div>
-            </div>
-            <span class="px-2.5 py-1 rounded-lg bg-white text-rose-600 text-xs font-black shrink-0">글자수 초과</span>
-          </div>
-        `
-        : "";
+      const coverHtml = coverUrl
+        ? `<img src="${coverUrl}" alt="${escapeHtml(item.bookTitle)}" class="max-h-full max-w-full object-contain rounded shadow-md bg-white" />`
+        : `<div class="w-24 h-32 rounded-lg border-2 border-dashed border-slate-400/70 bg-white/80 text-slate-600 flex items-center justify-center text-xs font-extrabold">표지미정</div>`;
 
-      const bgButtonsHtml =
-        cfg.bgOptions.length > 1
+      const paletteButtonsHtml =
+        layout.palettes.length > 1
           ? `
-            <div class="flex flex-wrap items-center gap-2 bg-white border border-slate-200 rounded-xl px-4 py-2.5">
-              <span class="text-xs font-extrabold text-slate-700 mr-1">🎨 가이드 배경색 미리보기:</span>
-              ${cfg.bgOptions
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-xs font-extrabold text-slate-700">🎨 배경색 미리보기:</span>
+              ${layout.palettes
                 .map(
-                  (hex, idx) => `
-                  <button
-                    type="button"
-                    data-yes-bg="${hex}"
-                    class="w-7 h-7 rounded-full border-2 ${
-                      idx === 0 ? "border-blue-600 scale-110" : "border-slate-300"
-                    } shadow-xs transition cursor-pointer"
-                    style="background-color: ${hex};"
-                    title="${hex}"
-                  ></button>
-                `
+                  (hex) => `
+                <button
+                  type="button"
+                  data-yes-bg="${hex}"
+                  style="background-color:${hex}"
+                  class="w-6 h-6 rounded-full border-2 border-slate-400 shadow-xs cursor-pointer hover:scale-110 transition"
+                  title="${hex}"
+                ></button>
+              `
                 )
                 .join("")}
             </div>
           `
           : "";
 
-      body.innerHTML = `
-        ${overWarningHtml}
-
-        <div class="flex flex-wrap items-center justify-between gap-2 bg-white border border-slate-200 rounded-xl px-4 py-3 text-xs">
-          <div class="flex flex-wrap items-center gap-3">
-            <span class="font-extrabold text-slate-800">📐 배너 비율: <span class="text-blue-600">${escapeHtml(cfg.size)}</span></span>
-            <span class="text-slate-300">|</span>
-            <span class="font-bold ${isMainOver ? "text-rose-600 font-extrabold" : "text-slate-600"}">메인: ${escapeHtml(spec.mainLimit)}</span>
-            ${
-              Number(spec.copyCount) >= 2
-                ? `<span class="text-slate-300">|</span><span class="font-bold ${isSubOver ? "text-rose-600 font-extrabold" : "text-slate-600"}">서브: ${escapeHtml(spec.subLimit)}</span>`
-                : ""
-            }
+      let canvasInnerHtml = "";
+      if (layout.mode === "searchbar") {
+        canvasInnerHtml = `
+          <div class="w-full max-w-xl mx-auto bg-white border-2 border-blue-600 rounded-full px-5 py-3 flex items-center justify-between shadow-sm">
+            <span class="text-sm sm:text-base font-extrabold text-slate-900 truncate">${escapeHtml(mainText)}</span>
+            <span class="text-blue-600 font-black text-base">🔍</span>
           </div>
-          <span class="text-[11px] font-semibold text-slate-400">* 실제 출고 시 디자이너가 가이드 폰트/자간에 맞춰 최종 조판합니다.</span>
+        `;
+      } else if (layout.mode === "vertical-card") {
+        canvasInnerHtml = `
+          <div id="yesSimCanvas" style="background-color:${layout.defaultBg}" class="w-64 mx-auto rounded-2xl border border-slate-300 shadow-lg p-5 flex flex-col items-center text-center gap-3.5 transition-colors">
+            <div class="h-44 w-full flex items-center justify-center">${coverHtml}</div>
+            <div class="space-y-1.5 w-full">
+              <p class="text-base font-black text-slate-900 whitespace-pre-line leading-snug break-keep">${escapeHtml(mainText)}</p>
+              ${isTwo ? `<p class="text-xs font-bold text-slate-600 whitespace-pre-line leading-snug">${escapeHtml(subText)}</p>` : ""}
+            </div>
+          </div>
+        `;
+      } else if (layout.mode === "square-mobile") {
+        canvasInnerHtml = `
+          <div id="yesSimCanvas" style="background-color:${layout.defaultBg}" class="w-80 sm:w-96 aspect-square mx-auto rounded-2xl border border-slate-300 shadow-lg p-6 flex flex-col justify-between items-center text-center transition-colors">
+            <div class="space-y-1.5 pt-2">
+              <p class="text-lg sm:text-xl font-black text-slate-900 whitespace-pre-line leading-snug break-keep">${escapeHtml(mainText)}</p>
+              ${isTwo ? `<p class="text-xs sm:text-sm font-bold text-slate-700 whitespace-pre-line leading-snug">${escapeHtml(subText)}</p>` : ""}
+            </div>
+            <div class="h-48 w-full flex items-center justify-center">${coverHtml}</div>
+          </div>
+        `;
+      } else if (layout.mode === "left-book-dark") {
+        canvasInnerHtml = `
+          <div id="yesSimCanvas" style="background-color:${layout.defaultBg}" class="w-full max-w-lg mx-auto rounded-2xl shadow-lg p-5 flex items-center gap-5 text-white transition-colors">
+            <div class="w-28 h-36 shrink-0 flex items-center justify-center">${coverHtml}</div>
+            <div class="space-y-2 min-w-0 flex-1">
+              <p class="text-base sm:text-lg font-black whitespace-pre-line leading-snug break-keep">${escapeHtml(mainText)}</p>
+              ${isTwo ? `<p class="text-xs sm:text-sm font-semibold text-white/90 whitespace-pre-line leading-snug">${escapeHtml(subText)}</p>` : ""}
+              <p class="text-[11px] text-white/75 pt-1 truncate">${escapeHtml(item.bookTitle)}</p>
+            </div>
+          </div>
+        `;
+      } else if (layout.mode === "left-book-light") {
+        canvasInnerHtml = `
+          <div id="yesSimCanvas" style="background-color:${layout.defaultBg}" class="w-full max-w-xl mx-auto rounded-2xl border border-slate-300 shadow-md p-5 flex items-center gap-5 transition-colors">
+            <div class="w-24 h-32 shrink-0 flex items-center justify-center">${coverHtml}</div>
+            <div class="space-y-1.5 min-w-0 flex-1">
+              <p class="text-base sm:text-lg font-black text-slate-900 whitespace-pre-line leading-snug break-keep">${escapeHtml(mainText)}</p>
+              ${isTwo ? `<p class="text-xs sm:text-sm font-bold text-slate-600 whitespace-pre-line leading-snug">${escapeHtml(subText)}</p>` : ""}
+            </div>
+          </div>
+        `;
+      } else {
+        // wide-right-book (예스나우 스페셜 Pick, 국내도서 빅, 모바일 웰컴 상단 등)
+        canvasInnerHtml = `
+          <div id="yesSimCanvas" style="background-color:${layout.defaultBg}" class="w-full max-w-2xl mx-auto rounded-2xl border border-slate-300 shadow-lg p-6 sm:p-8 flex items-center justify-between gap-6 transition-colors">
+            <div class="space-y-2.5 min-w-0 flex-1">
+              <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-slate-900/10 text-slate-800">
+                ${escapeHtml(spec.section)}
+              </span>
+              <p class="text-xl sm:text-2xl font-black text-slate-900 whitespace-pre-line leading-tight break-keep">
+                ${escapeHtml(mainText)}
+              </p>
+              ${
+                isTwo
+                  ? `<p class="text-sm sm:text-base font-bold text-slate-700 whitespace-pre-line leading-snug">${escapeHtml(subText)}</p>`
+                  : ""
+              }
+            </div>
+            <div class="w-28 sm:w-36 h-40 sm:h-48 shrink-0 flex items-center justify-center">
+              ${coverHtml}
+            </div>
+          </div>
+        `;
+      }
+
+      const body = document.getElementById("yesPreviewBody");
+      body.innerHTML = `
+        ${
+          isOverLimit
+            ? `<div class="bg-rose-600 text-white rounded-xl px-4 py-3 text-xs sm:text-sm font-black shadow-md flex items-center justify-center gap-2">
+                🚨 COPY수를 조절해주세요 (가이드 허용 글자수 또는 줄 수를 초과했습니다)
+              </div>`
+            : ""
+        }
+        <div class="flex flex-wrap items-center justify-between gap-3 bg-white p-3.5 rounded-xl border border-slate-200">
+          <div class="text-xs font-bold text-slate-600">
+            규격: <strong class="text-slate-900">${escapeHtml(layout.ratioLabel)}</strong> ·
+            메인 <strong class="text-blue-700">${mainCnt}/${spec.mainMax}자</strong>
+            ${isTwo ? ` · 서브 <strong class="text-indigo-700">${subCnt}/${spec.subMax}자</strong>` : ""}
+          </div>
+          ${paletteButtonsHtml}
         </div>
-
-        ${bgButtonsHtml}
-
-        <div id="yesPreviewStage" class="p-4 sm:p-6 bg-slate-200/70 border ${isCopyOver ? "border-rose-400 ring-2 ring-rose-300" : "border-slate-300"} rounded-2xl flex items-center justify-center min-h-[260px]">
-          ${renderYes24PreviewCanvas(item, spec, cfg, currentBg, coverUrl)}
+        <div class="py-4">
+          ${canvasInnerHtml}
         </div>
       `;
 
       body.querySelectorAll("[data-yes-bg]").forEach((btn) => {
         btn.addEventListener("click", () => {
-          currentBg = btn.getAttribute("data-yes-bg") || "#FFFFFF";
-          body.querySelectorAll("[data-yes-bg]").forEach((b) => {
-            b.classList.remove("border-blue-600", "scale-110");
-            b.classList.add("border-slate-300");
-          });
-          btn.classList.remove("border-slate-300");
-          btn.classList.add("border-blue-600", "scale-110");
-          document.getElementById("yesPreviewStage").innerHTML = renderYes24PreviewCanvas(
-            item,
-            spec,
-            cfg,
-            currentBg,
-            coverUrl
-          );
+          const hex = btn.getAttribute("data-yes-bg");
+          const canvas = document.getElementById("yesSimCanvas");
+          if (canvas && hex) canvas.style.backgroundColor = hex;
         });
       });
 
@@ -1896,76 +1595,14 @@
     }
 
     // =========================================================================
-    // 7. 3사 광고 COPY 규격표 모달 제어
+    // 8. 3사 광고 COPY 규격표 모달 렌더링
     // =========================================================================
-    function renderSpecModalTable() {
-      const search = (document.getElementById("specSearchInput").value || "").trim().toLowerCase();
-      const list = BANNER_SPECS[ACTIVE_SPEC_TAB] || [];
-      const filtered = list.filter((item) => {
-        if (!search) return true;
-        return (
-          item.section.toLowerCase().includes(search) ||
-          item.bannerName.toLowerCase().includes(search) ||
-          item.note.toLowerCase().includes(search)
-        );
-      });
-
+    function openSpecModal(platform) {
+      ACTIVE_SPEC_TAB = normalizePlatform(platform) || "YES24";
       document.getElementById("tabCountYes").textContent = `(${(BANNER_SPECS.YES24 || []).length})`;
       document.getElementById("tabCountAladin").textContent = `(${(BANNER_SPECS["알라딘"] || []).length})`;
       document.getElementById("tabCountKyobo").textContent = `(${(BANNER_SPECS["교보문고"] || []).length})`;
 
-      const tbody = document.getElementById("specTableBody");
-      if (!filtered.length) {
-        tbody.innerHTML = `
-          <tr>
-            <td colspan="7" class="py-8 text-center text-xs sm:text-sm font-semibold text-slate-400">
-              검색 조건과 일치하는 배너 규격이 없습니다.
-            </td>
-          </tr>
-        `;
-        return;
-      }
-
-      tbody.innerHTML = filtered
-        .map(
-          (sp) => `
-          <tr class="hover:bg-slate-50 transition">
-            <td class="py-3 px-3.5 font-bold text-slate-500 whitespace-nowrap">${escapeHtml(sp.section)}</td>
-            <td class="py-3 px-3.5 font-extrabold text-slate-900">
-              <button
-                type="button"
-                class="banner-link-trigger text-left"
-                data-preview-platform="${escapeHtml(ACTIVE_SPEC_TAB)}"
-                data-preview-banner="${escapeHtml(sp.bannerName)}"
-              >
-                ${escapeHtml(sp.bannerName)}
-              </button>
-            </td>
-            <td class="py-3 px-3.5 whitespace-nowrap">
-              <span class="px-2 py-0.5 rounded-md text-[11px] font-extrabold ${
-                Number(sp.copyCount) >= 2 ? "bg-indigo-100 text-indigo-700" : "bg-slate-200 text-slate-700"
-              }">
-                ${Number(sp.copyCount) >= 2 ? "2 COPY" : "1 COPY"}
-              </span>
-            </td>
-            <td class="py-3 px-3.5 font-bold text-blue-700 whitespace-nowrap">${escapeHtml(sp.mainLimit)}</td>
-            <td class="py-3 px-3.5 font-bold text-indigo-700 whitespace-nowrap">${escapeHtml(sp.subLimit)}</td>
-            <td class="py-3 px-3.5 whitespace-nowrap">
-              <span class="px-2 py-0.5 rounded-md text-[11px] font-bold ${
-                sp.excludeSpace ? "bg-amber-100 text-amber-800" : "bg-sky-100 text-sky-800"
-              }">
-                ${sp.excludeSpace ? "공백제외" : "공백포함"}
-              </span>
-            </td>
-            <td class="py-3 px-3.5 text-slate-600 text-xs">${escapeHtml(sp.note)}</td>
-          </tr>
-        `
-        )
-        .join("");
-    }
-
-    function openSpecModal(platform) {
-      ACTIVE_SPEC_TAB = normalizePlatform(platform) || "YES24";
       const tabs = [
         { id: "tabSpecYes", plat: "YES24", activeClass: "bg-blue-600 text-white shadow-sm" },
         { id: "tabSpecAladin", plat: "알라딘", activeClass: "bg-pink-600 text-white shadow-sm" },
@@ -1976,8 +1613,7 @@
         if (t.plat === ACTIVE_SPEC_TAB) {
           el.className = `px-4 py-2 rounded-xl text-xs sm:text-sm font-bold ${t.activeClass} transition cursor-pointer flex items-center gap-2`;
         } else {
-          el.className =
-            "px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-white text-slate-700 border border-slate-300 hover:bg-slate-100 transition cursor-pointer flex items-center gap-2";
+          el.className = "px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-white text-slate-700 border border-slate-300 hover:bg-slate-100 transition cursor-pointer flex items-center gap-2";
         }
       });
 
@@ -1985,74 +1621,124 @@
       document.getElementById("specModal").classList.remove("hidden");
     }
 
+    function renderSpecModalTable() {
+      const keyword = (document.getElementById("specSearchInput").value || "").trim().toLowerCase();
+      const list = BANNER_SPECS[ACTIVE_SPEC_TAB] || [];
+      const filtered = keyword
+        ? list.filter(
+            (s) =>
+              s.bannerName.toLowerCase().includes(keyword) ||
+              s.section.toLowerCase().includes(keyword) ||
+              s.note.toLowerCase().includes(keyword)
+          )
+        : list;
+
+      const tbody = document.getElementById("specTableBody");
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-500 font-bold">검색 결과가 없습니다.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered
+        .map(
+          (s) => `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2.5 px-3.5 font-bold text-slate-600 whitespace-nowrap">${escapeHtml(s.section)}</td>
+            <td class="py-2.5 px-3.5 font-extrabold text-slate-900">
+              <span
+                class="banner-link-trigger"
+                data-preview-platform="${escapeHtml(ACTIVE_SPEC_TAB)}"
+                data-preview-banner="${escapeHtml(s.bannerName)}"
+              >
+                ${escapeHtml(s.bannerName)}
+              </span>
+            </td>
+            <td class="py-2.5 px-3.5 whitespace-nowrap">
+              <span class="px-2 py-0.5 rounded text-[11px] font-extrabold ${
+                Number(s.copyCount) >= 2 ? "bg-indigo-100 text-indigo-700" : "bg-slate-200 text-slate-700"
+              }">
+                ${Number(s.copyCount) >= 2 ? "2 COPY" : "1 COPY"}
+              </span>
+            </td>
+            <td class="py-2.5 px-3.5 font-bold text-blue-700 whitespace-nowrap">${escapeHtml(s.mainLimit)}</td>
+            <td class="py-2.5 px-3.5 font-bold text-indigo-700 whitespace-nowrap">${escapeHtml(s.subLimit)}</td>
+            <td class="py-2.5 px-3.5 whitespace-nowrap font-bold ${
+              s.excludeSpace ? "text-amber-700" : "text-sky-700"
+            }">${s.excludeSpace ? "공백제외" : "공백포함"}</td>
+            <td class="py-2.5 px-3.5 text-slate-600">${escapeHtml(s.note)}</td>
+          </tr>
+        `
+        )
+        .join("");
+    }
+
     // =========================================================================
-    // 8. 관리자 기능 (주차 선택, 짧은 전용 URL 발급/재발급, PDF 업로드 & 규격 파싱)
+    // 9. 관리자 패널(주차 선택, 도서별 짧은 URL 발급, PDF 업로드)
     // =========================================================================
     function populateAdminWeekSelect() {
       const sel = document.getElementById("adminWeekSelect");
       if (!sel) return;
+      const weeks = AVAILABLE_WEEKS.length > 0 ? AVAILABLE_WEEKS : CURRENT_WEEK ? [CURRENT_WEEK] : [];
+      sel.innerHTML = weeks
+        .map(
+          (w) =>
+            `<option value="${escapeHtml(w)}" ${w === CURRENT_WEEK ? "selected" : ""}>${escapeHtml(w)}</option>`
+        )
+        .join("");
+    }
 
-      if (!AVAILABLE_WEEKS || AVAILABLE_WEEKS.length === 0) {
-        sel.innerHTML = `<option value="">시트 탭 없음</option>`;
-        return;
-      }
-
-      sel.innerHTML = AVAILABLE_WEEKS.map(
-        (w) =>
-          `<option value="${escapeHtml(w)}" ${w === CURRENT_WEEK ? "selected" : ""}>${escapeHtml(
-            w
-          )} (${escapeHtml(formatWeekDisplay(w))})</option>`
-      ).join("");
+    function buildShortBookShareUrl(token) {
+      const cleanOrigin = window.location.origin;
+      const cleanPath = window.location.pathname.replace(/\/index\.html$/i, "");
+      return `${cleanOrigin}${cleanPath}?${encodeURIComponent(token)}`;
     }
 
     async function loadAdminBookTokens(weekTab) {
-      if (!IS_ADMIN || !weekTab) return;
       const listEl = document.getElementById("adminBookTokenList");
       const countEl = document.getElementById("adminBookTokenCount");
+      if (!listEl || !weekTab) return;
+
+      listEl.innerHTML = `<div class="text-xs text-slate-500 bg-white border border-slate-200 rounded-xl p-3">도서별 전용 링크를 생성하는 중...</div>`;
 
       try {
-        const q = new URLSearchParams({ action: "getWeekBookTokens", week: weekTab });
-        const res = await fetch(`${SCRIPT_URL}?${q.toString()}`);
+        const res = await fetch(
+          `${SCRIPT_URL}?action=getWeekBookTokens&week=${encodeURIComponent(weekTab)}`
+        );
         const data = await res.json();
-
         if (!data.success) {
-          listEl.innerHTML = `<div class="text-xs text-rose-600 bg-rose-50 border border-rose-200 rounded-xl p-3">${escapeHtml(
-            data.message || "도서 토큰 조회 실패"
-          )}</div>`;
+          listEl.innerHTML = `<div class="text-xs text-rose-600 bg-white border border-rose-200 rounded-xl p-3">${escapeHtml(data.message || "조회 실패")}</div>`;
           return;
         }
 
-        const tokens = data.bookTokens || [];
-        countEl.textContent = `${tokens.length}권`;
+        const tokens = Array.isArray(data.bookTokens) ? data.bookTokens : [];
+        if (countEl) countEl.textContent = `${tokens.length}권`;
 
         if (!tokens.length) {
-          listEl.innerHTML = `<div class="text-xs text-slate-500 bg-white border border-slate-200 rounded-xl p-3">해당 주차에 등록된 도서가 없습니다.</div>`;
+          listEl.innerHTML = `<div class="text-xs text-slate-500 bg-white border border-slate-200 rounded-xl p-3">선택한 주차에 등록된 도서가 없습니다.</div>`;
           return;
         }
 
-        const cleanPath = window.location.pathname.replace(/\/index\.html$/i, "");
-        const baseUrl = window.location.origin + (cleanPath || "/");
         listEl.innerHTML = tokens
-          .map((t) => {
-            const shortUrl = `${baseUrl}?${encodeURIComponent(t.token)}`;
+          .map((item) => {
+            const shareUrl = buildShortBookShareUrl(item.token);
             return `
-              <div class="bg-white border border-slate-200 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div class="bg-white border border-slate-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2.5">
                 <div class="min-w-0 flex-1">
-                  <p class="text-xs sm:text-sm font-extrabold text-slate-900 truncate">${escapeHtml(t.bookTitle)}</p>
-                  <p class="text-[11px] font-mono text-indigo-600 truncate mt-0.5">${escapeHtml(shortUrl)}</p>
+                  <div class="text-xs sm:text-sm font-extrabold text-slate-900 truncate">${escapeHtml(item.bookTitle)}</div>
+                  <div class="text-xs font-mono text-indigo-700 truncate mt-0.5">${escapeHtml(shareUrl)}</div>
                 </div>
                 <div class="flex items-center gap-1.5 shrink-0">
                   <button
                     type="button"
-                    data-copy-url="${escapeHtml(shortUrl)}"
-                    class="px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700 transition cursor-pointer"
+                    data-copy-url="${escapeHtml(shareUrl)}"
+                    class="px-3 py-1.5 rounded-lg text-xs font-extrabold bg-indigo-600 text-white hover:bg-indigo-700 transition cursor-pointer"
                   >
                     📋 링크 복사
                   </button>
                   <button
                     type="button"
-                    data-rotate-book="${escapeHtml(t.bookTitle)}"
-                    class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 border border-slate-300 hover:bg-slate-200 transition cursor-pointer"
+                    data-rotate-book="${escapeHtml(item.bookTitle)}"
+                    class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 border border-slate-300 hover:bg-slate-200 transition cursor-pointer"
                   >
                     🔄 재발급
                   </button>
@@ -2061,15 +1747,12 @@
             `;
           })
           .join("");
-      } catch (e) {
-        listEl.innerHTML = `<div class="text-xs text-rose-600 bg-rose-50 border border-rose-200 rounded-xl p-3">도서 링크 조회 중 오류: ${escapeHtml(
-          e.message
-        )}</div>`;
+      } catch (err) {
+        listEl.innerHTML = `<div class="text-xs text-rose-600 bg-white border border-rose-200 rounded-xl p-3">링크 조회 오류: ${escapeHtml(err.message)}</div>`;
       }
     }
 
     async function rotateBookAccessToken(bookTitle) {
-      if (!CURRENT_WEEK || !bookTitle) return;
       try {
         const res = await fetch(SCRIPT_URL, {
           method: "POST",
@@ -2087,8 +1770,8 @@
         } else {
           showToast(data.message || "재발급 실패", "error");
         }
-      } catch (e) {
-        showToast("재발급 요청 오류: " + e.message, "error");
+      } catch (err) {
+        showToast("재발급 오류: " + err.message, "error");
       }
     }
 
@@ -2099,12 +1782,14 @@
         { plat: "교보문고", badgeId: "badgePdfKyobo", statusId: "statusPdfKyobo" }
       ];
       map.forEach((m) => {
-        const pages = PDF_ASSETS[m.plat] || [];
-        const badge = document.getElementById(m.badgeId);
-        const status = document.getElementById(m.statusId);
-        if (pages.length > 0) {
-          badge.textContent = `${pages.length}p 동기화됨`;
-          status.textContent = `총 ${pages.length}페이지의 배너 샘플 시안이 연결되어 있습니다.`;
+        const cnt = (PDF_ASSETS[m.plat] || []).length;
+        const badgeEl = document.getElementById(m.badgeId);
+        const statusEl = document.getElementById(m.statusId);
+        if (badgeEl && cnt > 0) {
+          badgeEl.textContent = `${cnt}p 등록됨`;
+        }
+        if (statusEl && cnt > 0) {
+          statusEl.textContent = `시트에 ${cnt}페이지 샘플 가이드가 저장되어 있습니다.`;
         }
       });
     }
@@ -2112,39 +1797,26 @@
     function parseSpecUpdatesFromPdfPages(platform, pages) {
       const plat = normalizePlatform(platform);
       const list = BANNER_SPECS[plat];
-      if (!list || !pages.length) return 0;
+      if (!Array.isArray(list) || !Array.isArray(pages)) return 0;
 
       let updatedCount = 0;
       pages.forEach((pg) => {
         const txt = String(pg.text || "");
-        if (!txt) return;
-
+        const pNorm = normalizeBannerKey(txt);
         list.forEach((spec) => {
-          const key = normalizeBannerKey(spec.bannerName);
-          if (!key || !normalizeBannerKey(txt).includes(key)) return;
-
-          const mainMatch = txt.match(/메인\s*카피[^\d]{0,15}(\d+)\s*자/);
-          const subMatch = txt.match(/서브\s*카피[^\d]{0,15}(\d+)\s*자/);
-          const singleMatch = txt.match(/(\d+)\s*자\s*이내\s*카피/);
-
+          const k = normalizeBannerKey(spec.bannerName);
+          if (!k || !pNorm.includes(k)) return;
+          spec.pdfPage = Number(pg.pageNum || spec.pdfPage);
+          const mainMatch = txt.match(/메인[^0-9]{0,12}(\d{1,2})\s*자/);
+          const subMatch = txt.match(/서브[^0-9]{0,12}(\d{1,2})\s*자/);
           if (mainMatch) {
-            const maxVal = Number(mainMatch[1]);
+            const mainVal = Number(mainMatch[1]);
             const isExcl = /공백\s*제외/.test(txt);
-            const lineMatch = txt.match(/메인\s*카피[^()\n]*\((\d+)줄/);
-            spec.mainMax = maxVal;
+            spec.mainMax = mainVal;
             spec.excludeSpace = isExcl;
-            if (lineMatch) spec.mainLines = Number(lineMatch[1]);
-            spec.mainLimit = `${maxVal}자 이내 (${spec.mainLines}줄, ${isExcl ? "공백제외" : "공백포함"})`;
-            spec.pdfPage = pg.pageNum;
-            updatedCount++;
-          } else if (singleMatch && Number(spec.copyCount) === 1) {
-            const maxVal = Number(singleMatch[1]);
-            spec.mainMax = maxVal;
-            spec.mainLimit = `${maxVal}자 이내 카피`;
-            spec.pdfPage = pg.pageNum;
+            spec.mainLimit = `${mainVal}자 이내 (${spec.mainLines || 2}줄, ${isExcl ? "공백제외" : "공백포함"})`;
             updatedCount++;
           }
-
           if (subMatch && Number(spec.copyCount) >= 2) {
             const subVal = Number(subMatch[1]);
             const isExcl = /공백\s*제외/.test(txt);
@@ -2185,10 +1857,19 @@
           await page.render({ canvasContext: ctx, viewport }).promise;
 
           const fullImage = canvas.toDataURL("image/jpeg", 0.78);
+          let cropImage = fullImage;
+          if (normalizePlatform(platform) === "교보문고") {
+            cropImage = await cropImageToSampleOnly(fullImage, {
+              x: 0.44,
+              y: 0.22,
+              w: 0.50,
+              h: 0.60
+            });
+          }
           const pageObj = {
             pageNum: p,
             text: pageText.slice(0, 1500),
-            cropImage: fullImage,
+            cropImage: cropImage,
             fullImage: fullImage
           };
           extractedPages.push(pageObj);
@@ -2230,7 +1911,7 @@
     }
 
     // =========================================================================
-    // 9. 구글 시트 데이터 초기 로드 (PDF_Assets + 주간 광고 데이터)
+    // 10. 구글 시트 데이터 초기 로드 (PDF_Assets + 주간 광고 데이터)
     // =========================================================================
     async function loadPdfAssets() {
       try {
@@ -2298,15 +1979,13 @@
     }
 
     // =========================================================================
-    // 10. 이벤트 바인딩 및 앱 초기화
+    // 11. 이벤트 바인딩 및 앱 초기화
     // =========================================================================
     function initEvents() {
-      // 상단 3사 규격표 모달 버튼
       document.getElementById("btnOpenYesSpec").addEventListener("click", () => openSpecModal("YES24"));
       document.getElementById("btnOpenAladinSpec").addEventListener("click", () => openSpecModal("알라딘"));
       document.getElementById("btnOpenKyoboSpec").addEventListener("click", () => openSpecModal("교보문고"));
 
-      // 규격표 모달 내부 탭 & 검색 & 닫기
       document.getElementById("tabSpecYes").addEventListener("click", () => openSpecModal("YES24"));
       document.getElementById("tabSpecAladin").addEventListener("click", () => openSpecModal("알라딘"));
       document.getElementById("tabSpecKyobo").addEventListener("click", () => openSpecModal("교보문고"));
@@ -2315,17 +1994,14 @@
         document.getElementById("specModal").classList.add("hidden");
       });
 
-      // 상세 보기 모달 닫기
       document.getElementById("btnCloseDetailModal").addEventListener("click", () => {
         document.getElementById("bannerDetailModal").classList.add("hidden");
       });
 
-      // YES24 배너 미리보기 모달 닫기
       document.getElementById("btnCloseYesPreviewModal").addEventListener("click", () => {
         document.getElementById("yesPreviewModal").classList.add("hidden");
       });
 
-      // 모달 바깥 배경 클릭 시 닫기
       document.getElementById("specModal").addEventListener("click", (e) => {
         if (e.target.id === "specModal") e.target.classList.add("hidden");
       });
@@ -2336,7 +2012,6 @@
         if (e.target.id === "yesPreviewModal") e.target.classList.add("hidden");
       });
 
-      // ESC 키로 모달 닫기
       document.addEventListener("keydown", (e) => {
         if (e.key === "Escape") {
           document.getElementById("specModal").classList.add("hidden");
@@ -2346,7 +2021,6 @@
         }
       });
 
-      // 규격표 모달 내 배너명 클릭 시 상세 모달 오픈
       document.getElementById("specTableBody").addEventListener("click", (e) => {
         const trigger = e.target.closest("[data-preview-banner]");
         if (trigger) {
@@ -2359,7 +2033,6 @@
         }
       });
 
-      // 실시간 입력 이벤트 위임
       document.addEventListener("input", (e) => {
         const mainRowId = e.target.getAttribute("data-input-main");
         const subRowId = e.target.getAttribute("data-input-sub");
@@ -2371,7 +2044,6 @@
         }
       });
 
-      // 엔터 키 입력 시 허용 줄 수 초과 사전 차단 및 즉시 안내
       document.addEventListener("keydown", (e) => {
         if (e.key === "Enter" && (e.target.hasAttribute("data-input-main") || e.target.hasAttribute("data-input-sub"))) {
           const isMain = e.target.hasAttribute("data-input-main");
@@ -2387,7 +2059,6 @@
         }
       });
 
-      // 배너명 마우스 호버 프리뷰
       document.addEventListener("mouseover", (e) => {
         const trigger = e.target.closest("[data-preview-banner]");
         if (trigger && !trigger.closest("#specModal")) {
@@ -2406,7 +2077,6 @@
         }
       });
 
-      // 관리자 패널 이벤트
       if (IS_ADMIN) {
         document.getElementById("adminPanel").classList.remove("hidden");
 
@@ -2477,7 +2147,6 @@
         });
       }
 
-      // 규격표 모달 탭 로고 세팅
       document.getElementById("tabLogoYes").src = getPlatformLogoDataUri("YES24");
       document.getElementById("tabLogoAladin").src = getPlatformLogoDataUri("알라딘");
       document.getElementById("tabLogoKyobo").src = getPlatformLogoDataUri("교보문고");
