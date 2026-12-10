@@ -1249,38 +1249,36 @@
       });
     }
 
-    // 가로형 원본 가이드 페이지를 상단(샘플 배너 시안)과 하단(실제 노출 위치 및 상세 폰트·여백 표)으로 고해상도 개별 크롭
+    // 가로형 원본 가이드 페이지에서 좌측 전체 페이지 목업을 제외하고
+    // 우측 상단(실제 배너 샘플 시안)과 우측 하단(상세 폰트·여백 규격표)만 각각 따로따로 고해상도 크롭
     async function splitGuidePageVertically(dataUrl, spec) {
       const dims = await getImageDimensions(dataUrl);
       const isLandscape = dims.width > dims.height * 1.15;
       if (!isLandscape) {
-        return [{ label: "가이드 전체 페이지", src: dataUrl }];
+        return [{ label: "가이드 전체 페이지", src: dataUrl, isPrimarySample: true }];
       }
 
       const slices = [];
-      // 1) 배너 자체 샘플 시안 이미지가 별도 지정된 경우 최상단에 가장 크게 배치
-      if (spec && spec.cropBox) {
-        const sampleOnly = await cropImageToSampleOnly(dataUrl, spec.cropBox);
-        slices.push({
-          label: "① 배너 샘플 시안 (원본 비율 확대)",
-          src: sampleOnly,
-          isPrimarySample: true
-        });
-      }
 
-      // 2) 가이드 상단 영역 (실제 사이트 노출 목업 + 상단 시안 전체)
-      const topPart = await cropImageToSampleOnly(dataUrl, { x: 0.0, y: 0.0, w: 1.0, h: 0.58 });
+      // 1) 우측 상단 실제 배너 샘플 시안 (좌측 전체 페이지 목업 제외)
+      const topRightCrop = (spec && spec.cropBox)
+        ? spec.cropBox
+        : { x: 0.42, y: 0.03, w: 0.56, h: 0.55 };
+      const topRightSample = await cropImageToSampleOnly(dataUrl, topRightCrop);
       slices.push({
-        label: slices.length > 0 ? "② 가이드 상단 · 실제 사이트 적용 예시" : "① 상단 영역 · 실제 배너 노출 위치 및 샘플 시안",
-        src: topPart,
-        isPrimarySample: false
+        label: "① 배너 샘플 시안 및 여백 가이드 (우측 상단 확대)",
+        src: topRightSample,
+        isPrimarySample: true
       });
 
-      // 3) 가이드 하단 영역 (여백 가이드 및 폰트/사이즈 규격표)
-      const bottomPart = await cropImageToSampleOnly(dataUrl, { x: 0.0, y: 0.48, w: 1.0, h: 0.52 });
+      // 2) 우측 하단 상세 폰트·사이즈·컬러 규격표 (좌측 전체 페이지 목업 제외)
+      const bottomRightBox = (spec && spec.specBox)
+        ? spec.specBox
+        : { x: 0.42, y: 0.54, w: 0.56, h: 0.43 };
+      const bottomRightSpec = await cropImageToSampleOnly(dataUrl, bottomRightBox);
       slices.push({
-        label: slices.length > 1 ? "③ 가이드 하단 · 상세 규격 · 여백 및 폰트 안내" : "② 하단 영역 · 상세 규격 · 여백 및 폰트 가이드",
-        src: bottomPart,
+        label: "② 상세 폰트 · 사이즈 · 컬러 규격표 (우측 하단 확대)",
+        src: bottomRightSpec,
         isPrimarySample: false
       });
 
@@ -1417,9 +1415,9 @@
           <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
               <span class="inline-block px-3 py-1 rounded-lg text-xs font-extrabold bg-slate-900 text-white">
-                가이드 페이지 분할 확대 보기 (p.${asset.pageNum || spec.pdfPage || 1})
+                가이드 페이지 우측 샘플 · 규격 분할 확대 보기 (p.${asset.pageNum || spec.pdfPage || 1})
               </span>
-              <span class="text-xs font-bold text-blue-600">↓ 위에서 아래로 스크롤하며 각 영역을 크게 확인하세요</span>
+              <span class="text-xs font-bold text-blue-600">↓ 좌측 전체 화면 목업을 제외하고 우측 샘플과 규격표만 크게 확대했습니다</span>
             </div>
             <div class="space-y-5">
               ${splitSlices
@@ -1429,13 +1427,12 @@
                   sl.isPrimarySample ? "border-emerald-300 ring-2 ring-emerald-100" : "border-slate-200"
                 } space-y-2.5">
                   <span class="inline-block px-2.5 py-0.5 rounded-md text-xs font-extrabold ${
-                    sl.isPrimarySample ? "bg-emerald-600 text-white" : "bg-slate-200 text-slate-800"
+                    sl.isPrimarySample ? "bg-emerald-600 text-white" : "bg-slate-700 text-white"
                   }">${escapeHtml(sl.label)}</span>
                   <div class="overflow-x-auto flex justify-center bg-white rounded-xl p-3 border border-slate-100">
                     <img
                       src="${sl.src}"
                       alt="${escapeHtml(bannerName)} ${escapeHtml(sl.label)}"
-                      style="min-width: ${sl.isPrimarySample ? "min(100%, 720px)" : "min(100%, 860px)"};"
                       class="w-full h-auto object-contain rounded-lg shadow-xs"
                     />
                   </div>
@@ -1936,14 +1933,14 @@
           const textContent = await page.getTextContent();
           const pageText = textContent.items.map((it) => it.str).join(" ");
 
-          const viewport = page.getViewport({ scale: 1.85 });
+          const viewport = page.getViewport({ scale: 2.3 });
           const canvas = document.createElement("canvas");
           canvas.width = viewport.width;
           canvas.height = viewport.height;
           const ctx = canvas.getContext("2d");
           await page.render({ canvasContext: ctx, viewport }).promise;
 
-          const fullImage = canvas.toDataURL("image/jpeg", 0.88);
+          const fullImage = canvas.toDataURL("image/jpeg", 0.92);
           let cropImage = fullImage;
           if (normalizePlatform(platform) === "교보문고") {
             const matchedSpec = (BANNER_SPECS["교보문고"] || []).find(
