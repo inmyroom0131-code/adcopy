@@ -1025,7 +1025,7 @@
       app.querySelectorAll("[data-btn-yes-preview]").forEach((btn) => {
         btn.addEventListener("click", () => {
           const rowId = btn.getAttribute("data-btn-yes-preview");
-          if (rowId) openYes24BannerPreviewModal(rowId);
+          if (rowId) openYes24BannerPreviewModal(rowId, btn);
         });
       });
 
@@ -1405,35 +1405,58 @@
         return { width: 890, height: 380, ratioLabel: "890 × 380px", mode: "kyobo-wide-dark", defaultBg: "#EC1F2D", palettes: ["#EC1F2D", "#5055B1", "#292929", "#4DAC27"], textColor: "#FFFFFF", subColor: "rgba(255,255,255,0.85)", adBadge: true };
       }
       if (name.includes("웰컴 메인 배너") && (name.includes("모바일") || name.includes("MO"))) {
-        return { width: 750, height: 520, ratioLabel: "750 × 520px", mode: "kyobo-wide-dark", defaultBg: "#EA580C", palettes: ["#EA580C", "#5055B1", "#292929", "#1D8A4E"], textColor: "#FFFFFF", subColor: "rgba(255,255,255,0.85)", adBadge: true };
+        return { width: 750, height: 520, ratioLabel: "750 × 520px", mode: "wide-right-book", defaultBg: "#EC1F2D", palettes: ["#EC1F2D", "#5055B1", "#292929", "#4DAC27"], textColor: "#FFFFFF", subColor: "rgba(255,255,255,0.85)", adBadge: true };
       }
-      if (name.includes("웰컴 빅 와이드") || name.includes("베스트셀러 메인")) {
-        return { width: 1200, height: 150, ratioLabel: name.includes("984") ? "984 × 150px" : "1200 × 150px", mode: "kyobo-wide-dark", defaultBg: "#F2F2F2", palettes: ["#F2F2F2", "#5055B1", "#292929"], textColor: "#000000", subColor: "#595959", adBadge: true };
+      if (name.includes("빅 와이드") || name.includes("베스트셀러 메인 배너") && name.includes("PC")) {
+        return { width: 1200, height: 150, ratioLabel: "1200 × 150px", mode: "kyobo-wide-dark", defaultBg: "#F2F2F2", palettes: ["#F2F2F2", "#5055B1", "#292929"], textColor: "#000000", subColor: "#595959", adBadge: true };
+      }
+      if (name.includes("웰컴 중간") || name.includes("웰컴 메인 좌/우상단") || name.includes("웰컴 상단")) {
+        return { width: 595, height: 180, ratioLabel: "595 × 180px", mode: "wide-right-book", defaultBg: "#F2F2F2", palettes: ["#F2F2F2"], textColor: "#000000", subColor: "#595959", adBadge: true };
       }
       if (name.includes("카테고리 분야") && name.includes("PC")) {
         return { width: 170, height: 285, ratioLabel: "170 × 285px", mode: "vertical-card", defaultBg: "#F2F2F2", palettes: ["#F2F2F2"], textColor: "#000000", subColor: "#595959", adBadge: true };
       }
       if (name.includes("앱 종료 팝업")) {
-        return { width: 515, height: 514, ratioLabel: "515 × 514px", mode: "square-mobile", defaultBg: "#E0F2FE", palettes: ["#E0F2FE", "#F2F2F2", "#FCE7F3"], textColor: "#000000", subColor: "#595959", adBadge: true };
+        return { width: 515, height: 514, ratioLabel: "515 × 514px", mode: "square-mobile", defaultBg: "#F2F2F2", palettes: ["#F2F2F2", "#5055B1", "#292929"], textColor: "#000000", subColor: "#595959", adBadge: true };
       }
       if (name.includes("스플래시")) {
-        return { width: 540, height: 1180, ratioLabel: "540 × 1180px", mode: "square-mobile", defaultBg: "#FFFFFF", palettes: ["#FFFFFF"], textColor: "#000000", subColor: "#767676", adBadge: true };
+        return { width: 540, height: 1180, ratioLabel: "540 × 1180px", mode: "vertical-card", defaultBg: "#FFFFFF", palettes: ["#FFFFFF"], textColor: "#000000", subColor: "#767676", adBadge: true };
       }
-      return { width: 595, height: 180, ratioLabel: name.includes("670") ? "670 × 260px" : "595 × 180px", mode: "wide-right-book", defaultBg: "#F2F2F2", palettes: ["#F2F2F2"], textColor: "#000000", subColor: "#595959", adBadge: true };
+      if (name.includes("웰컴 스페셜")) {
+        return { width: 670, height: 180, ratioLabel: "670 × 180px", mode: "kyobo-search-mo", defaultBg: "#FFFFFF", palettes: ["#FFFFFF"], textColor: "#000000", subColor: "#767676", adBadge: true };
+      }
+      return { width: 670, height: 260, ratioLabel: "670 × 260px", mode: "wide-right-book", defaultBg: "#F2F2F2", palettes: ["#F2F2F2", "#555555", "#5055B1"], textColor: "#000000", subColor: "#595959", adBadge: true };
     }
 
-    async function openYes24BannerPreviewModal(rowId) {
-      const item = BANNER_ITEMS.find((x) => x.rowId === rowId);
+    async function openYes24BannerPreviewModal(rowId, triggerBtn = null) {
+      const cardEl = triggerBtn ? triggerBtn.closest("[data-row-card]") : null;
+      const mainEl = cardEl
+        ? cardEl.querySelector("[data-input-main]")
+        : document.querySelector(`[data-input-main="${CSS.escape(rowId)}"]`);
+      const subEl = cardEl
+        ? cardEl.querySelector("[data-input-sub]")
+        : document.querySelector(`[data-input-sub="${CSS.escape(rowId)}"]`);
+
+      const domPlatform = mainEl ? (mainEl.getAttribute("data-platform") || "") : "";
+      const domBanner = mainEl ? (mainEl.getAttribute("data-banner") || "") : "";
+
+      const item =
+        BANNER_ITEMS.find(
+          (x) =>
+            x.rowId === rowId &&
+            (!domPlatform || normalizePlatform(x.platform) === normalizePlatform(domPlatform)) &&
+            (!domBanner || String(x.bannerName || "").trim() === domBanner.trim())
+        ) ||
+        BANNER_ITEMS.find((x) => x.rowId === rowId);
       if (!item) return;
 
-      const plat = normalizePlatform(item.platform);
+      const plat = normalizePlatform(domPlatform || item.platform);
+      const bannerName = domBanner || item.bannerName;
       const isKyobo = plat === "교보문고";
-      const spec = getBannerSpec(plat, item.bannerName);
+      const spec = getBannerSpec(plat, bannerName);
       const layout = isKyobo
-        ? getKyoboBannerLayoutConfig(item.bannerName)
-        : getYes24BannerLayoutConfig(item.bannerName);
-      const mainEl = document.querySelector(`[data-input-main="${CSS.escape(rowId)}"]`);
-      const subEl = document.querySelector(`[data-input-sub="${CSS.escape(rowId)}"]`);
+        ? getKyoboBannerLayoutConfig(bannerName)
+        : getYes24BannerLayoutConfig(bannerName);
       const rawMainValue = mainEl ? mainEl.value : (item.mainCopy || "");
       const rawSubValue = subEl ? subEl.value : (item.subCopy || "");
       const mainText = rawMainValue || "메인 COPY를 입력해 주세요";
@@ -1469,7 +1492,7 @@
           : "YES24 온라인 광고 배너 가이드 시안 미리보기";
       }
       document.getElementById("yesPreviewLogo").src = getPlatformLogoDataUri(plat);
-      document.getElementById("yesPreviewTitle").textContent = `${plat} · ${item.bannerName} (${layout.ratioLabel})`;
+      document.getElementById("yesPreviewTitle").textContent = `${plat} · ${bannerName} (${layout.ratioLabel})`;
 
       const coverHtml = coverUrl
         ? `<img src="${coverUrl}" alt="${escapeHtml(item.bookTitle)}" class="max-h-full max-w-full object-contain rounded shadow-md bg-white" />`
