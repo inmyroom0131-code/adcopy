@@ -853,6 +853,11 @@
                         }">
                           ${spaceLabel}
                         </span>
+                        ${
+                          normalizePlatform(item.platform) === "교보문고"
+                            ? `<span class="text-xs font-bold text-rose-600">* 교보문고 광고 COPY는 매월 1회만 입력하시면 됩니다</span>`
+                            : ""
+                        }
                       </div>
                     </div>
                   </div>
