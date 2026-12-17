@@ -91,7 +91,7 @@
       <ol class="space-y-1.5 text-sm sm:text-[15px] font-semibold leading-relaxed text-slate-100 pl-1">
         <li>1. 배너명에 마우스를 올리면 샘플 배너를 보실 수 있으며 클릭 시 전체 화면으로 확인할 수 있습니다</li>
         <li class="text-rose-300 font-extrabold">2. COPY 입력 마감은 매주 수요일 6시까지입니다</li>
-        <li>3. 배너 미리보기는 YES24 이미지 배너만 지원됩니다</li>
+        <li>3. 배너 미리보기는 YES24 · 교보문고 배너를 지원합니다</li>
       </ol>
     </section>
 
@@ -262,17 +262,17 @@
     </div>
   </div>
 
-  <!-- YES24 전용 실시간 배너 시뮬레이터 미리보기 모달 -->
+  <!-- YES24 / 교보문고 실시간 배너 시뮬레이터 미리보기 모달 -->
   <div
     id="yesPreviewModal"
     class="hidden fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6"
   >
     <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-4xl max-h-[94vh] flex flex-col overflow-hidden">
-      <div class="px-5 py-4 bg-blue-950 text-white flex items-center justify-between gap-3 shrink-0">
+      <div id="yesPreviewHeader" class="px-5 py-4 bg-blue-950 text-white flex items-center justify-between gap-3 shrink-0">
         <div class="flex items-center gap-2.5 min-w-0">
-          <img id="yesPreviewLogo" src="" alt="YES24" class="w-7 h-7 rounded-md bg-white p-0.5 object-contain shrink-0" />
+          <img id="yesPreviewLogo" src="" alt="PLATFORM" class="w-7 h-7 rounded-md bg-white p-0.5 object-contain shrink-0" />
           <div class="min-w-0">
-            <span id="yesPreviewSubBadge" class="text-[11px] font-bold text-sky-300 block">YES24 실시간 배너 시안 미리보기</span>
+            <span id="yesPreviewSubBadge" class="text-[11px] font-bold text-sky-300 block">실시간 배너 시안 미리보기</span>
             <h3 id="yesPreviewTitle" class="text-base sm:text-lg font-extrabold truncate">배너 미리보기</h3>
           </div>
         </div>
@@ -940,11 +940,15 @@
                   </p>
                   <div class="flex items-center gap-2 ml-auto">
                     ${
-                      normalizePlatform(item.platform) === "YES24"
+                      ["YES24", "교보문고"].includes(normalizePlatform(item.platform))
                         ? `<button
                             type="button"
                             data-btn-yes-preview="${escapeHtml(item.rowId)}"
-                            class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-sky-50 text-blue-700 border border-blue-200 hover:bg-blue-100 active:scale-[0.99] transition cursor-pointer"
+                            class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold ${
+                              normalizePlatform(item.platform) === "교보문고"
+                                ? "bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100"
+                                : "bg-sky-50 text-blue-700 border border-blue-200 hover:bg-blue-100"
+                            } active:scale-[0.99] transition cursor-pointer"
                           >
                             👁️ 배너 미리보기
                           </button>`
@@ -1050,430 +1054,7 @@
     }
 
     // =========================================================================
-    // 5. 실시간 글자수/줄 수 검증 및 구글 시트 저장(doPost)
-    // =========================================================================
-    function enforceLineLimitOnInput(textareaEl, maxLines) {
-      const limit = Math.max(1, Number(maxLines || 1));
-      const lines = String(textareaEl.value || "").split(/\r?\n/);
-      if (lines.length > limit) {
-        const trimmed = lines.slice(0, limit - 1);
-        trimmed.push(lines.slice(limit - 1).join(" "));
-        textareaEl.value = trimmed.join("\n");
-        showToast(`⚠️ 줄 제한을 넘습니다 (최대 ${limit}줄까지 입력 가능)`, "error");
-        return true;
-      }
-      return false;
-    }
-
-    function updateFieldValidation(rowId, platform, bannerName) {
-      const spec = getBannerSpec(platform, bannerName);
-      const spaceLabel = spec.excludeSpace ? "공백제외" : "공백포함";
-      const maxMainLines = Number(spec.mainLines || 2);
-      const maxSubLines = Number(spec.subLines || 1);
-
-      const mainEl = document.querySelector(`[data-input-main="${CSS.escape(rowId)}"]`);
-      const mainCounterEl = document.getElementById(`mainCounter_${rowId}`);
-      if (mainEl && mainCounterEl) {
-        enforceLineLimitOnInput(mainEl, maxMainLines);
-        const cnt = countCharsByRule(mainEl.value, spec.excludeSpace);
-        const lns = countLines(mainEl.value);
-        const over = cnt > spec.mainMax || lns > maxMainLines;
-        mainCounterEl.textContent = `${cnt} / ${spec.mainMax}자 (${spaceLabel}) · ${lns}/${maxMainLines}줄`;
-        mainCounterEl.className = `text-xs font-extrabold ${over ? "text-rose-600" : "text-slate-600"}`;
-        mainEl.classList.toggle("border-rose-500", over);
-        mainEl.classList.toggle("bg-rose-50/40", over);
-        mainEl.classList.toggle("border-slate-300", !over);
-        mainEl.classList.toggle("bg-white", !over);
-      }
-
-      const subEl = document.querySelector(`[data-input-sub="${CSS.escape(rowId)}"]`);
-      const subCounterEl = document.getElementById(`subCounter_${rowId}`);
-      if (subEl && subCounterEl) {
-        enforceLineLimitOnInput(subEl, maxSubLines);
-        const cnt = countCharsByRule(subEl.value, spec.excludeSpace);
-        const lns = countLines(subEl.value);
-        const over = cnt > spec.subMax || lns > maxSubLines;
-        subCounterEl.textContent = `${cnt} / ${spec.subMax}자 (${spaceLabel}) · ${lns}/${maxSubLines}줄`;
-        subCounterEl.className = `text-xs font-extrabold ${over ? "text-rose-600" : "text-slate-600"}`;
-        subEl.classList.toggle("border-rose-500", over);
-        subEl.classList.toggle("bg-rose-50/40", over);
-        subEl.classList.toggle("border-slate-300", !over);
-        subEl.classList.toggle("bg-white", !over);
-      }
-    }
-
-    async function saveBannerCopy(rowId, btnEl) {
-      const item = BANNER_ITEMS.find((x) => x.rowId === rowId);
-      if (!item) return;
-
-      const spec = getBannerSpec(item.platform, item.bannerName);
-      const mainEl = document.querySelector(`[data-input-main="${CSS.escape(rowId)}"]`);
-      const subEl = document.querySelector(`[data-input-sub="${CSS.escape(rowId)}"]`);
-
-      const mainVal = mainEl ? mainEl.value : "";
-      const subVal = subEl ? subEl.value : "";
-
-      const mainCnt = countCharsByRule(mainVal, spec.excludeSpace);
-      const mainLns = countLines(mainVal);
-      if (mainCnt > spec.mainMax || mainLns > Number(spec.mainLines || 2)) {
-        showToast(`메인 COPY 글자수 또는 줄 수 제한(${spec.mainLimit})을 초과했습니다.`, "error");
-        return;
-      }
-
-      if (Number(spec.copyCount) >= 2) {
-        const subCnt = countCharsByRule(subVal, spec.excludeSpace);
-        const subLns = countLines(subVal);
-        if (subCnt > spec.subMax || subLns > Number(spec.subLines || 1)) {
-          showToast(`서브 COPY 글자수 또는 줄 수 제한(${spec.subLimit})을 초과했습니다.`, "error");
-          return;
-        }
-      }
-
-      const origText = btnEl.textContent;
-      btnEl.disabled = true;
-      btnEl.textContent = "⏳ 저장 중...";
-
-      try {
-        const payload = {
-          week: CURRENT_WEEK,
-          book: URL_BOOK || item.bookTitle,
-          k: URL_KEY,
-          isAdmin: IS_ADMIN,
-          rowId: rowId,
-          mainCopy: mainVal,
-          subCopy: subVal
-        };
-
-        const res = await fetch(SCRIPT_URL, {
-          method: "POST",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify(payload)
-        });
-        const data = await res.json();
-
-        if (!data.success) {
-          showToast(data.message || "저장에 실패했습니다.", "error");
-          return;
-        }
-
-        item.mainCopy = mainVal;
-        item.subCopy = subVal;
-        item.updatedAt = data.updatedAt || "방금 전";
-
-        const badge = document.getElementById(`statusBadge_${rowId}`);
-        if (badge) {
-          badge.className = "px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700";
-          badge.textContent = `✅ 저장됨 (${item.updatedAt})`;
-        }
-
-        showToast(`[${item.bannerName}] 광고 COPY가 구글 시트에 저장되었습니다.`, "success");
-      } catch (err) {
-        showToast("네트워크 오류로 저장하지 못했습니다: " + err.message, "error");
-      } finally {
-        btnEl.disabled = false;
-        btnEl.textContent = origText;
-      }
-    }
-
-    // =========================================================================
-    // 6. 배너명 호버 프리뷰 & 클릭 시 대형 스크롤 상세 팝업
-    // =========================================================================
-    function findPdfAssetForSpec(platform, spec) {
-      if (spec && spec.noPdfImage) return null;
-      const plat = normalizePlatform(platform);
-      const pages = PDF_ASSETS[plat] || [];
-      if (!pages.length) return null;
-
-      // 페이지 번호가 명시된 경우 해당 가이드 페이지를 1순위로 매칭
-      if (spec && Number(spec.pdfPage) > 0) {
-        const exact = pages.find((p) => Number(p.pageNum) === Number(spec.pdfPage));
-        if (exact) return exact;
-      }
-
-      const rawBanner = String(spec.bannerName || "");
-      const key = normalizeBannerKey(rawBanner);
-      const sizeMatch = rawBanner.match(/\((\d+\s*\*\s*\d+)\)/);
-      const sizeToken = sizeMatch ? sizeMatch[1].replace(/\s+/g, "") : "";
-      const isMo = /\[MO\]|모바일/i.test(rawBanner);
-      const isPc = /\[PC\]/i.test(rawBanner);
-
-      if (key) {
-        const textMatched = pages.find((p) => {
-          const pTxt = String(p.text || "");
-          const pNorm = normalizeBannerKey(pTxt);
-          if (!pNorm.includes(key)) return false;
-          if (sizeToken && !pTxt.replace(/\s+/g, "").includes(sizeToken)) return false;
-          if (isMo && /\[PC\]/.test(pTxt) && !/\[MO\]|모바일/.test(pTxt)) return false;
-          if (isPc && /\[MO\]/.test(pTxt) && !/\[PC\]/.test(pTxt)) return false;
-          return true;
-        });
-        if (textMatched) return textMatched;
-      }
-
-      return pages.find((p) => key && normalizeBannerKey(p.text).includes(key)) || null;
-    }
-
-    function getImageDimensions(dataUrl) {
-      return new Promise((resolve) => {
-        if (!dataUrl) return resolve({ width: 360, height: 180 });
-        const img = new Image();
-        img.crossOrigin = "anonymous";
-        img.onload = () => resolve({ width: img.naturalWidth || 360, height: img.naturalHeight || 180 });
-        img.onerror = () => resolve({ width: 360, height: 180 });
-        img.src = dataUrl;
-      });
-    }
-
-    function cropImageToSampleOnly(dataUrl, cropBox) {
-      return new Promise((resolve) => {
-        if (!dataUrl || !cropBox) return resolve(dataUrl);
-        const cacheKey = `${dataUrl.slice(0, 48)}_${dataUrl.length}_${cropBox.x}_${cropBox.y}_${cropBox.w}_${cropBox.h}`;
-        if (CROPPED_SAMPLE_CACHE[cacheKey]) return resolve(CROPPED_SAMPLE_CACHE[cacheKey]);
-
-        const img = new Image();
-        img.crossOrigin = "anonymous";
-        img.onload = () => {
-          try {
-            const sx = Math.max(0, Math.floor(img.width * cropBox.x));
-            const sy = Math.max(0, Math.floor(img.height * cropBox.y));
-            const sw = Math.min(img.width - sx, Math.max(1, Math.floor(img.width * cropBox.w)));
-            const sh = Math.min(img.height - sy, Math.max(1, Math.floor(img.height * cropBox.h)));
-
-            const canvas = document.createElement("canvas");
-            canvas.width = sw;
-            canvas.height = sh;
-            const ctx = canvas.getContext("2d");
-            ctx.imageSmoothingEnabled = true;
-            ctx.imageSmoothingQuality = "high";
-            ctx.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
-
-            const croppedUrl = canvas.toDataURL("image/png");
-            CROPPED_SAMPLE_CACHE[cacheKey] = croppedUrl;
-            resolve(croppedUrl);
-          } catch (e) {
-            resolve(dataUrl);
-          }
-        };
-        img.onerror = () => resolve(dataUrl);
-        img.src = dataUrl;
-      });
-    }
-
-    // 가로형 원본 가이드 페이지에서 좌측 전체 페이지 목업을 제외하고
-    // 우측 상단(실제 배너 샘플 시안)과 우측 하단(상세 폰트·여백 규격표)만 각각 따로따로 고해상도 크롭
-    async function splitGuidePageVertically(dataUrl, spec) {
-      const dims = await getImageDimensions(dataUrl);
-      const isLandscape = dims.width > dims.height * 1.15;
-      if (!isLandscape) {
-        return [{ label: "가이드 전체 페이지", src: dataUrl, isPrimarySample: true }];
-      }
-
-      const slices = [];
-
-      // 1) 우측 상단 실제 배너 샘플 시안 (좌측 전체 페이지 목업 제외)
-      const topRightCrop = (spec && spec.cropBox)
-        ? spec.cropBox
-        : { x: 0.42, y: 0.03, w: 0.56, h: 0.55 };
-      const topRightSample = await cropImageToSampleOnly(dataUrl, topRightCrop);
-      slices.push({
-        label: "① 배너 샘플 시안 및 여백 가이드 (우측 상단 확대)",
-        src: topRightSample,
-        isPrimarySample: true
-      });
-
-      // 2) 우측 하단 상세 폰트·사이즈·컬러 규격표 (좌측 전체 페이지 목업 제외)
-      const bottomRightBox = (spec && spec.specBox)
-        ? spec.specBox
-        : { x: 0.42, y: 0.54, w: 0.56, h: 0.43 };
-      const bottomRightSpec = await cropImageToSampleOnly(dataUrl, bottomRightBox);
-      slices.push({
-        label: "② 상세 폰트 · 사이즈 · 컬러 규격표 (우측 하단 확대)",
-        src: bottomRightSpec,
-        isPrimarySample: false
-      });
-
-      return slices;
-    }
-
-    function buildSchematicSampleHtml(platform, spec) {
-      const plat = normalizePlatform(platform);
-      const isTwo = Number(spec.copyCount) >= 2;
-      const colorMap = {
-        YES24: "from-blue-600 to-sky-500",
-        "알라딘": "from-pink-600 to-rose-500",
-        "교보문고": "from-emerald-700 to-teal-600"
-      };
-      const grad = colorMap[plat] || "from-slate-700 to-slate-600";
-      return `
-        <div class="w-full p-4 bg-gradient-to-r ${grad} text-white flex items-center justify-between gap-3">
-          <div class="space-y-1 min-w-0 flex-1">
-            <span class="inline-block px-2 py-0.5 rounded bg-white/20 text-[10px] font-extrabold">
-              ${escapeHtml(plat)} · ${escapeHtml(spec.section || "")}
-            </span>
-            <p class="text-sm font-black leading-snug break-keep">
-              메인 COPY 영역 (${escapeHtml(spec.mainLimit)})
-            </p>
-            ${
-              isTwo
-                ? `<p class="text-xs font-semibold text-white/90 leading-snug">서브 COPY 영역 (${escapeHtml(spec.subLimit)})</p>`
-                : ""
-            }
-          </div>
-          <div class="w-14 h-20 rounded-lg bg-white/95 text-slate-800 flex flex-col items-center justify-center shrink-0 shadow">
-            <span class="text-[10px] font-black">도서표지</span>
-            <span class="text-[9px] text-slate-500">샘플 시안</span>
-          </div>
-        </div>
-      `;
-    }
-
-    async function showHoverPreview(targetEl, event) {
-      const platform = targetEl.getAttribute("data-preview-platform") || "";
-      const bannerName = targetEl.getAttribute("data-preview-banner") || "";
-      const plat = normalizePlatform(platform);
-      const spec = getBannerSpec(plat, bannerName);
-      const asset = findPdfAssetForSpec(plat, spec);
-
-      const popup = document.getElementById("hoverPreviewPopup");
-      document.getElementById("hoverPlatformLogo").src = getPlatformLogoDataUri(plat);
-      document.getElementById("hoverBannerTitle").textContent = bannerName;
-      document.getElementById("hoverPreviewNote").textContent = `메인: ${spec.mainLimit}${
-        Number(spec.copyCount) >= 2 ? ` / 서브: ${spec.subLimit}` : ""
-      }`;
-
-      const body = document.getElementById("hoverPreviewBody");
-      if (asset && (asset.fullImage || asset.cropImage)) {
-        const baseFullSrc = asset.fullImage || asset.cropImage;
-        let displaySrc = asset.cropImage || baseFullSrc;
-        if (spec.cropBox && baseFullSrc) {
-          displaySrc = await cropImageToSampleOnly(baseFullSrc, spec.cropBox);
-        }
-        const dims = await getImageDimensions(displaySrc);
-        const aspect = dims.width / Math.max(1, dims.height);
-        // 원본 픽셀 크기를 초과해 확대(업스케일)하지 않도록 제한하여 흐림/계단 현상 방지
-        const maxCrispWidth = Math.max(300, Math.min(640, dims.width));
-        let adaptiveWidth = Math.min(380, maxCrispWidth);
-        if (aspect >= 2.8) {
-          adaptiveWidth = Math.min(maxCrispWidth, Math.max(420, Math.round(dims.width * 0.85)));
-        } else if (aspect >= 1.8) {
-          adaptiveWidth = Math.min(maxCrispWidth, Math.max(380, Math.round(dims.width * 0.85)));
-        } else if (dims.width > 360) {
-          adaptiveWidth = Math.min(maxCrispWidth, Math.round(dims.width * 0.85));
-        }
-        popup.style.width = `${adaptiveWidth}px`;
-        body.innerHTML = `<img src="${displaySrc}" alt="${escapeHtml(
-          bannerName
-        )}" style="image-rendering: -webkit-optimize-contrast;" class="w-full h-auto max-h-80 object-contain bg-white" />`;
-      } else {
-        popup.style.width = "360px";
-        body.innerHTML = buildSchematicSampleHtml(plat, spec);
-      }
-
-      popup.classList.remove("hidden");
-      moveHoverPreview(event);
-    }
-
-    function moveHoverPreview(event) {
-      const popup = document.getElementById("hoverPreviewPopup");
-      if (popup.classList.contains("hidden")) return;
-      const offset = 16;
-      const rect = popup.getBoundingClientRect();
-      let left = event.clientX + offset;
-      let top = event.clientY + offset;
-      if (left + rect.width > window.innerWidth - 12) {
-        left = Math.max(12, event.clientX - rect.width - offset);
-      }
-      if (top + rect.height > window.innerHeight - 12) {
-        top = Math.max(12, window.innerHeight - rect.height - 12);
-      }
-      popup.style.left = `${left}px`;
-      popup.style.top = `${top}px`;
-    }
-
-    function hideHoverPreview() {
-      document.getElementById("hoverPreviewPopup").classList.add("hidden");
-    }
-
-    async function openBannerDetailModal(platform, bannerName) {
-      hideHoverPreview();
-      const plat = normalizePlatform(platform);
-      const spec = getBannerSpec(plat, bannerName);
-      const asset = findPdfAssetForSpec(plat, spec);
-
-      document.getElementById("detailPlatformLogo").src = getPlatformLogoDataUri(plat);
-      document.getElementById("detailSectionBadge").textContent = `${plat} · ${spec.section || "배너 가이드"}`;
-      document.getElementById("detailModalTitle").textContent = bannerName;
-
-      const dialog = document.getElementById("bannerDetailDialog");
-      const body = document.getElementById("detailModalBody");
-      let visualHtml = "";
-
-      if (asset && (asset.fullImage || asset.cropImage)) {
-        const fullSrc = asset.fullImage || asset.cropImage;
-        const dims = await getImageDimensions(fullSrc);
-
-        if (dialog) {
-          dialog.className =
-            "bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-6xl max-h-[95vh] flex flex-col overflow-hidden transition-all";
-        }
-        visualHtml = `
-          <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
-              <span class="inline-block px-3 py-1 rounded-lg text-xs font-extrabold bg-slate-900 text-white">
-                가이드 원본 시안 (p.${asset.pageNum || spec.pdfPage || 1} · ${dims.width}×${dims.height}px)
-              </span>
-              <span class="text-xs font-bold text-emerald-700">원본 해상도 비율 그대로 표시됩니다</span>
-            </div>
-            <div class="overflow-auto flex justify-center bg-slate-50 rounded-xl p-2 sm:p-4 border border-slate-200">
-              <img
-                src="${fullSrc}"
-                alt="${escapeHtml(bannerName)} 가이드 원본"
-                style="max-width: 100%; width: auto; height: auto;"
-                class="rounded-lg shadow-sm bg-white"
-              />
-            </div>
-          </div>
-        `;
-      } else {
-        if (dialog) {
-          dialog.className =
-            "bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-5xl max-h-[94vh] flex flex-col overflow-hidden transition-all";
-        }
-        visualHtml = `
-          <div class="bg-white border border-slate-200 rounded-2xl overflow-hidden">
-            ${buildSchematicSampleHtml(plat, spec)}
-          </div>
-        `;
-      }
-
-      body.innerHTML = `
-        <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs sm:text-sm">
-          <div class="bg-slate-50 rounded-xl p-3 border border-slate-200">
-            <span class="text-[11px] font-bold text-slate-500 block">메인 COPY 규격</span>
-            <strong class="text-slate-900 font-extrabold">${escapeHtml(spec.mainLimit)}</strong>
-          </div>
-          <div class="bg-slate-50 rounded-xl p-3 border border-slate-200">
-            <span class="text-[11px] font-bold text-slate-500 block">서브 COPY 규격</span>
-            <strong class="text-slate-900 font-extrabold">${escapeHtml(spec.subLimit)}</strong>
-          </div>
-          <div class="bg-slate-50 rounded-xl p-3 border border-slate-200">
-            <span class="text-[11px] font-bold text-slate-500 block">공백 기준 및 구성</span>
-            <strong class="text-slate-900 font-extrabold">${spec.excludeSpace ? "공백제외" : "공백포함"} · ${
-              Number(spec.copyCount) >= 2 ? "2 COPY" : "1 COPY"
-            }</strong>
-          </div>
-          <div class="sm:col-span-3 bg-amber-50/70 border border-amber-200 rounded-xl p-3 text-xs font-semibold text-slate-800">
-            📌 <strong>제작 유의사항:</strong> ${escapeHtml(spec.note)}
-          </div>
-        </div>
-        ${visualHtml}
-      `;
-
-      document.getElementById("bannerDetailModal").classList.remove("hidden");
-    }
-
-    // =========================================================================
-    // 7. YES24 전용 실시간 배너 시뮬레이터 모달
+    // 7. YES24 · 교보문고 전용 실시간 배너 시뮬레이터 모달
     // =========================================================================
     function getYes24BannerLayoutConfig(bannerName) {
       const name = String(bannerName || "").trim();
@@ -1507,12 +1088,57 @@
       return { width: 600, height: 220, ratioLabel: "가로형 이미지 배너", mode: "left-book-light", defaultBg: "#FFFFFF", palettes: ["#FFFFFF", "#ECF5FE", "#CAE8FF", "#F3F3F1"] };
     }
 
+    function getKyoboBannerLayoutConfig(bannerName) {
+      const name = String(bannerName || "").trim();
+      if (name.includes("검색창") && name.includes("PC")) {
+        return { width: 640, height: 76, ratioLabel: "PC 검색창 텍스트배너", mode: "searchbar", defaultBg: "#FFFFFF", palettes: ["#FFFFFF"], textColor: "#000000", subColor: "#595959", adBadge: false };
+      }
+      if (name.includes("검색어 입력창") || (name.includes("검색창") && (name.includes("모바일") || name.includes("MO")))) {
+        return { width: 750, height: 120, ratioLabel: "750 × 120px", mode: "kyobo-search-mo", defaultBg: "#F2F2F2", palettes: ["#F2F2F2"], textColor: "#000000", subColor: "#767676", adBadge: true };
+      }
+      if (name.includes("웰컴 와이드")) {
+        return { width: 670, height: 260, ratioLabel: "670 × 260px", mode: "wide-right-book", defaultBg: "#555555", palettes: ["#555555"], textColor: "#FFFFFF", subColor: "#BBBBBB", adBadge: true };
+      }
+      if (name.includes("웰컴 팝업") && name.includes("PC")) {
+        return { width: 1200, height: 176, ratioLabel: "1200 × 176px", mode: "kyobo-wide-dark", defaultBg: "#5055B1", palettes: ["#5055B1", "#292929", "#3C9A17", "#EC1F2D"], textColor: "#FFFFFF", subColor: "rgba(255,255,255,0.7)", adBadge: true };
+      }
+      if (name.includes("웰컴 팝업") || name.includes("베스트셀러 팝업")) {
+        if (name.includes("PC")) {
+          return { width: 1200, height: 176, ratioLabel: "1200 × 176px", mode: "kyobo-wide-dark", defaultBg: "#5055B1", palettes: ["#5055B1", "#292929", "#1D4ED8"], textColor: "#FFFFFF", subColor: "rgba(255,255,255,0.7)", adBadge: true };
+        }
+        return { width: 750, height: 400, ratioLabel: "750 × 400px", mode: "wide-right-book", defaultBg: "#F4F3F1", palettes: ["#F4F3F1"], textColor: "#000000", subColor: "#767676", adBadge: true };
+      }
+      if (name.includes("발견의 기쁨")) {
+        return { width: 890, height: 380, ratioLabel: "890 × 380px", mode: "kyobo-wide-dark", defaultBg: "#EC1F2D", palettes: ["#EC1F2D", "#5055B1", "#292929", "#4DAC27"], textColor: "#FFFFFF", subColor: "rgba(255,255,255,0.85)", adBadge: true };
+      }
+      if (name.includes("웰컴 메인 배너") && (name.includes("모바일") || name.includes("MO"))) {
+        return { width: 750, height: 520, ratioLabel: "750 × 520px", mode: "kyobo-wide-dark", defaultBg: "#EA580C", palettes: ["#EA580C", "#5055B1", "#292929", "#1D8A4E"], textColor: "#FFFFFF", subColor: "rgba(255,255,255,0.85)", adBadge: true };
+      }
+      if (name.includes("웰컴 빅 와이드") || name.includes("베스트셀러 메인")) {
+        return { width: 1200, height: 150, ratioLabel: name.includes("984") ? "984 × 150px" : "1200 × 150px", mode: "kyobo-wide-dark", defaultBg: "#F2F2F2", palettes: ["#F2F2F2", "#5055B1", "#292929"], textColor: "#000000", subColor: "#595959", adBadge: true };
+      }
+      if (name.includes("카테고리 분야") && name.includes("PC")) {
+        return { width: 170, height: 285, ratioLabel: "170 × 285px", mode: "vertical-card", defaultBg: "#F2F2F2", palettes: ["#F2F2F2"], textColor: "#000000", subColor: "#595959", adBadge: true };
+      }
+      if (name.includes("앱 종료 팝업")) {
+        return { width: 515, height: 514, ratioLabel: "515 × 514px", mode: "square-mobile", defaultBg: "#E0F2FE", palettes: ["#E0F2FE", "#F2F2F2", "#FCE7F3"], textColor: "#000000", subColor: "#595959", adBadge: true };
+      }
+      if (name.includes("스플래시")) {
+        return { width: 540, height: 1180, ratioLabel: "540 × 1180px", mode: "square-mobile", defaultBg: "#FFFFFF", palettes: ["#FFFFFF"], textColor: "#000000", subColor: "#767676", adBadge: true };
+      }
+      return { width: 595, height: 180, ratioLabel: name.includes("670") ? "670 × 260px" : "595 × 180px", mode: "wide-right-book", defaultBg: "#F2F2F2", palettes: ["#F2F2F2"], textColor: "#000000", subColor: "#595959", adBadge: true };
+    }
+
     async function openYes24BannerPreviewModal(rowId) {
       const item = BANNER_ITEMS.find((x) => x.rowId === rowId);
       if (!item) return;
 
-      const spec = getBannerSpec("YES24", item.bannerName);
-      const layout = getYes24BannerLayoutConfig(item.bannerName);
+      const plat = normalizePlatform(item.platform);
+      const isKyobo = plat === "교보문고";
+      const spec = getBannerSpec(plat, item.bannerName);
+      const layout = isKyobo
+        ? getKyoboBannerLayoutConfig(item.bannerName)
+        : getYes24BannerLayoutConfig(item.bannerName);
       const mainEl = document.querySelector(`[data-input-main="${CSS.escape(rowId)}"]`);
       const subEl = document.querySelector(`[data-input-sub="${CSS.escape(rowId)}"]`);
       const mainText = (mainEl ? mainEl.value : item.mainCopy) || "메인 COPY를 입력해 주세요";
@@ -1534,12 +1160,29 @@
         coverUrl = await fetchBookCoverByIsbn(cleanIsbn);
       }
 
-      document.getElementById("yesPreviewLogo").src = getPlatformLogoDataUri("YES24");
+      const headerEl = document.getElementById("yesPreviewHeader");
+      if (headerEl) {
+        headerEl.className = `px-5 py-4 ${isKyobo ? "bg-emerald-950" : "bg-blue-950"} text-white flex items-center justify-between gap-3 shrink-0`;
+      }
+      const subBadgeEl = document.getElementById("yesPreviewSubBadge");
+      if (subBadgeEl) {
+        subBadgeEl.className = `text-[11px] font-bold ${isKyobo ? "text-emerald-300" : "text-sky-300"} block`;
+        subBadgeEl.textContent = `${plat} 실시간 배너 시안 미리보기`;
+      }
+      document.getElementById("yesPreviewLogo").src = getPlatformLogoDataUri(plat);
       document.getElementById("yesPreviewTitle").textContent = `${item.bannerName} (${layout.ratioLabel})`;
 
       const coverHtml = coverUrl
         ? `<img src="${coverUrl}" alt="${escapeHtml(item.bookTitle)}" class="max-h-full max-w-full object-contain rounded shadow-md bg-white" />`
         : `<div class="w-24 h-32 rounded-lg border-2 border-dashed border-slate-400/70 bg-white/80 text-slate-600 flex items-center justify-center text-xs font-extrabold">표지미정</div>`;
+
+      const adBadgeHtml = layout.adBadge
+        ? `<span class="inline-flex items-center justify-center px-1.5 py-0.5 rounded bg-black/15 text-white text-[9px] font-bold tracking-wider">AD</span>`
+        : "";
+
+      const isLightText = layout.textColor === "#FFFFFF";
+      const mainTextClass = isLightText ? "text-white" : "text-slate-900";
+      const subTextClass = isLightText ? "text-white/75" : "text-slate-600";
 
       const paletteButtonsHtml =
         layout.palettes.length > 1
@@ -1566,34 +1209,60 @@
       let canvasInnerHtml = "";
       if (layout.mode === "searchbar") {
         canvasInnerHtml = `
-          <div class="w-full max-w-xl mx-auto bg-white border-2 border-blue-600 rounded-full px-5 py-3 flex items-center justify-between shadow-sm">
+          <div class="w-full max-w-xl mx-auto bg-white border-2 ${isKyobo ? "border-emerald-700" : "border-blue-600"} rounded-full px-5 py-3 flex items-center justify-between shadow-sm">
             <span class="text-sm sm:text-base font-extrabold text-slate-900 truncate">${escapeHtml(mainText)}</span>
-            <span class="text-blue-600 font-black text-base">🔍</span>
+            <span class="${isKyobo ? "text-emerald-700" : "text-blue-600"} font-black text-base">🔍</span>
+          </div>
+        `;
+      } else if (layout.mode === "kyobo-search-mo") {
+        canvasInnerHtml = `
+          <div id="yesSimCanvas" style="background-color:${layout.defaultBg}" class="w-full max-w-lg mx-auto rounded-xl border border-slate-300 shadow-md px-5 py-3.5 flex items-center justify-between gap-4 relative">
+            <div class="space-y-0.5 min-w-0 flex-1">
+              <p class="text-sm sm:text-base font-black text-slate-900 truncate">${escapeHtml(mainText)}</p>
+              ${isTwo ? `<p class="text-xs font-semibold text-slate-500 truncate">${escapeHtml(subText)}</p>` : ""}
+            </div>
+            <div class="w-12 h-14 shrink-0 flex items-center justify-center">${coverHtml}</div>
+            <div class="absolute top-2 right-2">${adBadgeHtml}</div>
+          </div>
+        `;
+      } else if (layout.mode === "kyobo-wide-dark") {
+        canvasInnerHtml = `
+          <div id="yesSimCanvas" style="background-color:${layout.defaultBg}" class="w-full max-w-3xl mx-auto rounded-2xl shadow-lg px-7 py-5 flex items-center justify-between gap-6 relative transition-colors">
+            <div class="space-y-1.5 min-w-0 flex-1">
+              <p class="text-lg sm:text-xl font-black ${mainTextClass} whitespace-pre-line leading-snug break-keep">${escapeHtml(mainText)}</p>
+              ${isTwo ? `<p class="text-xs sm:text-sm font-semibold ${subTextClass} whitespace-pre-line leading-snug">${escapeHtml(subText)}</p>` : ""}
+              <div class="pt-1">${adBadgeHtml}</div>
+            </div>
+            <div class="w-24 sm:w-28 h-32 sm:h-36 shrink-0 flex items-center justify-center">
+              ${coverHtml}
+            </div>
           </div>
         `;
       } else if (layout.mode === "vertical-card") {
         canvasInnerHtml = `
-          <div id="yesSimCanvas" style="background-color:${layout.defaultBg}" class="w-64 mx-auto rounded-2xl border border-slate-300 shadow-lg p-5 flex flex-col items-center text-center gap-3.5 transition-colors">
+          <div id="yesSimCanvas" style="background-color:${layout.defaultBg}" class="w-64 mx-auto rounded-2xl border border-slate-300 shadow-lg p-5 flex flex-col items-center text-center gap-3.5 relative transition-colors">
+            <div class="absolute top-3 right-3">${adBadgeHtml}</div>
             <div class="h-44 w-full flex items-center justify-center">${coverHtml}</div>
             <div class="space-y-1.5 w-full">
-              <p class="text-base font-black text-slate-900 whitespace-pre-line leading-snug break-keep">${escapeHtml(mainText)}</p>
-              ${isTwo ? `<p class="text-xs font-bold text-slate-600 whitespace-pre-line leading-snug">${escapeHtml(subText)}</p>` : ""}
+              <p class="text-base font-black ${mainTextClass} whitespace-pre-line leading-snug break-keep">${escapeHtml(mainText)}</p>
+              ${isTwo ? `<p class="text-xs font-bold ${subTextClass} whitespace-pre-line leading-snug">${escapeHtml(subText)}</p>` : ""}
             </div>
           </div>
         `;
       } else if (layout.mode === "square-mobile") {
         canvasInnerHtml = `
-          <div id="yesSimCanvas" style="background-color:${layout.defaultBg}" class="w-80 sm:w-96 aspect-square mx-auto rounded-2xl border border-slate-300 shadow-lg p-6 flex flex-col justify-between items-center text-center transition-colors">
+          <div id="yesSimCanvas" style="background-color:${layout.defaultBg}" class="w-80 sm:w-96 aspect-square mx-auto rounded-2xl border border-slate-300 shadow-lg p-6 flex flex-col justify-between items-center text-center relative transition-colors">
+            <div class="absolute top-3 right-3">${adBadgeHtml}</div>
             <div class="space-y-1.5 pt-2">
-              <p class="text-lg sm:text-xl font-black text-slate-900 whitespace-pre-line leading-snug break-keep">${escapeHtml(mainText)}</p>
-              ${isTwo ? `<p class="text-xs sm:text-sm font-bold text-slate-700 whitespace-pre-line leading-snug">${escapeHtml(subText)}</p>` : ""}
+              <p class="text-lg sm:text-xl font-black ${mainTextClass} whitespace-pre-line leading-snug break-keep">${escapeHtml(mainText)}</p>
+              ${isTwo ? `<p class="text-xs sm:text-sm font-bold ${subTextClass} whitespace-pre-line leading-snug">${escapeHtml(subText)}</p>` : ""}
             </div>
             <div class="h-48 w-full flex items-center justify-center">${coverHtml}</div>
           </div>
         `;
       } else if (layout.mode === "left-book-dark") {
         canvasInnerHtml = `
-          <div id="yesSimCanvas" style="background-color:${layout.defaultBg}" class="w-full max-w-lg mx-auto rounded-2xl shadow-lg p-5 flex items-center gap-5 text-white transition-colors">
+          <div id="yesSimCanvas" style="background-color:${layout.defaultBg}" class="w-full max-w-lg mx-auto rounded-2xl shadow-lg p-5 flex items-center gap-5 text-white relative transition-colors">
             <div class="w-28 h-36 shrink-0 flex items-center justify-center">${coverHtml}</div>
             <div class="space-y-2 min-w-0 flex-1">
               <p class="text-base sm:text-lg font-black whitespace-pre-line leading-snug break-keep">${escapeHtml(mainText)}</p>
@@ -1604,28 +1273,29 @@
         `;
       } else if (layout.mode === "left-book-light") {
         canvasInnerHtml = `
-          <div id="yesSimCanvas" style="background-color:${layout.defaultBg}" class="w-full max-w-xl mx-auto rounded-2xl border border-slate-300 shadow-md p-5 flex items-center gap-5 transition-colors">
+          <div id="yesSimCanvas" style="background-color:${layout.defaultBg}" class="w-full max-w-xl mx-auto rounded-2xl border border-slate-300 shadow-md p-5 flex items-center gap-5 relative transition-colors">
             <div class="w-24 h-32 shrink-0 flex items-center justify-center">${coverHtml}</div>
             <div class="space-y-1.5 min-w-0 flex-1">
-              <p class="text-base sm:text-lg font-black text-slate-900 whitespace-pre-line leading-snug break-keep">${escapeHtml(mainText)}</p>
-              ${isTwo ? `<p class="text-xs sm:text-sm font-bold text-slate-600 whitespace-pre-line leading-snug">${escapeHtml(subText)}</p>` : ""}
+              <p class="text-base sm:text-lg font-black ${mainTextClass} whitespace-pre-line leading-snug break-keep">${escapeHtml(mainText)}</p>
+              ${isTwo ? `<p class="text-xs sm:text-sm font-bold ${subTextClass} whitespace-pre-line leading-snug">${escapeHtml(subText)}</p>` : ""}
             </div>
           </div>
         `;
       } else {
-        // wide-right-book (예스나우 스페셜 Pick, 국내도서 빅, 모바일 웰컴 상단 등)
+        // wide-right-book (YES24 및 교보문고 PC 웰컴/모바일 웰컴 와이드 등)
         canvasInnerHtml = `
-          <div id="yesSimCanvas" style="background-color:${layout.defaultBg}" class="w-full max-w-2xl mx-auto rounded-2xl border border-slate-300 shadow-lg p-6 sm:p-8 flex items-center justify-between gap-6 transition-colors">
+          <div id="yesSimCanvas" style="background-color:${layout.defaultBg}" class="w-full max-w-2xl mx-auto rounded-2xl border border-slate-300 shadow-lg p-6 sm:p-8 flex items-center justify-between gap-6 relative transition-colors">
+            <div class="absolute top-3 right-3">${adBadgeHtml}</div>
             <div class="space-y-2.5 min-w-0 flex-1">
-              <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-slate-900/10 text-slate-800">
+              <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-extrabold ${isLightText ? "bg-white/20 text-white" : "bg-slate-900/10 text-slate-800"}">
                 ${escapeHtml(spec.section)}
               </span>
-              <p class="text-xl sm:text-2xl font-black text-slate-900 whitespace-pre-line leading-tight break-keep">
+              <p class="text-xl sm:text-2xl font-black ${mainTextClass} whitespace-pre-line leading-tight break-keep">
                 ${escapeHtml(mainText)}
               </p>
               ${
                 isTwo
-                  ? `<p class="text-sm sm:text-base font-bold text-slate-700 whitespace-pre-line leading-snug">${escapeHtml(subText)}</p>`
+                  ? `<p class="text-sm sm:text-base font-bold ${subTextClass} whitespace-pre-line leading-snug">${escapeHtml(subText)}</p>`
                   : ""
               }
             </div>
