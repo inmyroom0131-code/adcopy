@@ -1068,19 +1068,25 @@
     // =========================================================================
     // 5. 실시간 글자수 · 줄 수 체크 및 구글 시트 개별 저장
     // =========================================================================
-    function updateFieldValidation(rowId, platform, bannerName) {
+    function updateFieldValidation(rowId, platform, bannerName, directTargetEl = null) {
       const spec = getBannerSpec(platform, bannerName);
       const isTwoCopy = Number(spec.copyCount) >= 2;
       const spaceLabel = spec.excludeSpace ? "공백제외" : "공백포함";
       const maxMainLines = Math.max(1, Number(spec.mainLines || 2));
       const maxSubLines = Math.max(1, Number(spec.subLines || 1));
 
-      const mainEl = document.querySelector(`[data-input-main="${CSS.escape(rowId)}"]`);
-      const mainCounter = document.getElementById(`mainCounter_${rowId}`);
+      const cardEl = directTargetEl ? directTargetEl.closest("[data-row-card]") : null;
+      const mainEl = (directTargetEl && directTargetEl.hasAttribute("data-input-main"))
+        ? directTargetEl
+        : (cardEl ? cardEl.querySelector("[data-input-main]") : document.querySelector(`[data-input-main="${CSS.escape(rowId)}"]`));
+      const mainCounter = cardEl
+        ? cardEl.querySelector(`[id^="mainCounter_"]`)
+        : document.getElementById(`mainCounter_${rowId}`);
+
       if (mainEl && mainCounter) {
         const mainCount = countCharsByRule(mainEl.value, spec.excludeSpace);
         const mainLineCnt = countLines(mainEl.value);
-        const mainOver = mainCount > spec.mainMax || mainLineCnt > maxMainLines;
+        const mainOver = mainCount > Number(spec.mainMax) || mainLineCnt > maxMainLines;
 
         mainCounter.textContent = `${mainCount} / ${spec.mainMax}자 (${spaceLabel}) · ${mainLineCnt}/${maxMainLines}줄`;
         mainCounter.className = `text-xs font-extrabold ${mainOver ? "text-rose-600" : "text-slate-600"}`;
@@ -1090,12 +1096,17 @@
       }
 
       if (isTwoCopy) {
-        const subEl = document.querySelector(`[data-input-sub="${CSS.escape(rowId)}"]`);
-        const subCounter = document.getElementById(`subCounter_${rowId}`);
+        const subEl = (directTargetEl && directTargetEl.hasAttribute("data-input-sub"))
+          ? directTargetEl
+          : (cardEl ? cardEl.querySelector("[data-input-sub]") : document.querySelector(`[data-input-sub="${CSS.escape(rowId)}"]`));
+        const subCounter = cardEl
+          ? cardEl.querySelector(`[id^="subCounter_"]`)
+          : document.getElementById(`subCounter_${rowId}`);
+
         if (subEl && subCounter) {
           const subCount = countCharsByRule(subEl.value, spec.excludeSpace);
           const subLineCnt = countLines(subEl.value);
-          const subOver = subCount > spec.subMax || subLineCnt > maxSubLines;
+          const subOver = subCount > Number(spec.subMax) || subLineCnt > maxSubLines;
 
           subCounter.textContent = `${subCount} / ${spec.subMax}자 (${spaceLabel}) · ${subLineCnt}/${maxSubLines}줄`;
           subCounter.className = `text-xs font-extrabold ${subOver ? "text-rose-600" : "text-slate-600"}`;
@@ -1423,18 +1434,22 @@
         : getYes24BannerLayoutConfig(item.bannerName);
       const mainEl = document.querySelector(`[data-input-main="${CSS.escape(rowId)}"]`);
       const subEl = document.querySelector(`[data-input-sub="${CSS.escape(rowId)}"]`);
-      const mainText = (mainEl ? mainEl.value : item.mainCopy) || "메인 COPY를 입력해 주세요";
-      const subText = (subEl ? subEl.value : item.subCopy) || "서브 COPY 영역";
+      const rawMainValue = mainEl ? mainEl.value : (item.mainCopy || "");
+      const rawSubValue = subEl ? subEl.value : (item.subCopy || "");
+      const mainText = rawMainValue || "메인 COPY를 입력해 주세요";
+      const subText = rawSubValue || "서브 COPY 영역";
       const isTwo = Number(spec.copyCount) >= 2;
+      const maxMainLines = Math.max(1, Number(spec.mainLines || 2));
+      const maxSubLines = Math.max(1, Number(spec.subLines || 1));
 
-      const mainCnt = countCharsByRule(mainEl ? mainEl.value : item.mainCopy, spec.excludeSpace);
-      const mainLns = countLines(mainEl ? mainEl.value : item.mainCopy);
-      const subCnt = isTwo ? countCharsByRule(subEl ? subEl.value : item.subCopy, spec.excludeSpace) : 0;
-      const subLns = isTwo ? countLines(subEl ? subEl.value : item.subCopy) : 0;
+      const mainCnt = countCharsByRule(rawMainValue, spec.excludeSpace);
+      const mainLns = countLines(rawMainValue);
+      const subCnt = isTwo ? countCharsByRule(rawSubValue, spec.excludeSpace) : 0;
+      const subLns = isTwo ? countLines(rawSubValue) : 0;
       const isOverLimit =
         mainCnt > spec.mainMax ||
-        mainLns > Number(spec.mainLines || 2) ||
-        (isTwo && (subCnt > spec.subMax || subLns > Number(spec.subLines || 1)));
+        mainLns > maxMainLines ||
+        (isTwo && (subCnt > spec.subMax || subLns > maxSubLines));
 
       const cleanIsbn = String(item.isbn || "").replace(/[^0-9Xx]/g, "").toUpperCase();
       let coverUrl = cleanIsbn ? COVER_CACHE[cleanIsbn] || "" : "";
@@ -1449,10 +1464,12 @@
       const subBadgeEl = document.getElementById("yesPreviewSubBadge");
       if (subBadgeEl) {
         subBadgeEl.className = `text-[11px] font-bold ${isKyobo ? "text-emerald-300" : "text-sky-300"} block`;
-        subBadgeEl.textContent = `${plat} 실시간 배너 시안 미리보기`;
+        subBadgeEl.textContent = isKyobo
+          ? "교보문고 온라인 광고 배너 가이드 시안 미리보기"
+          : "YES24 온라인 광고 배너 가이드 시안 미리보기";
       }
       document.getElementById("yesPreviewLogo").src = getPlatformLogoDataUri(plat);
-      document.getElementById("yesPreviewTitle").textContent = `${item.bannerName} (${layout.ratioLabel})`;
+      document.getElementById("yesPreviewTitle").textContent = `${plat} · ${item.bannerName} (${layout.ratioLabel})`;
 
       const coverHtml = coverUrl
         ? `<img src="${coverUrl}" alt="${escapeHtml(item.bookTitle)}" class="max-h-full max-w-full object-contain rounded shadow-md bg-white" />`
@@ -1465,6 +1482,12 @@
       const isLightText = layout.textColor === "#FFFFFF";
       const mainTextClass = isLightText ? "text-white" : "text-slate-900";
       const subTextClass = isLightText ? "text-white/75" : "text-slate-600";
+      const kyoboGuideNote = isKyobo
+        ? `<div class="bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-2.5 text-xs font-bold text-emerald-900 flex flex-wrap items-center justify-between gap-2">
+            <span>📌 교보문고 가이드: ${escapeHtml(spec.note)}</span>
+            <span class="text-[11px] text-emerald-700">배경 고정색 ${escapeHtml(layout.defaultBg)} · 최대 ${maxMainLines}줄${isTwo ? ` / 서브 ${maxSubLines}줄` : ""}</span>
+          </div>`
+        : "";
 
       const paletteButtonsHtml =
         layout.palettes.length > 1
@@ -1597,11 +1620,13 @@
               </div>`
             : ""
         }
+        ${kyoboGuideNote}
         <div class="flex flex-wrap items-center justify-between gap-3 bg-white p-3.5 rounded-xl border border-slate-200">
           <div class="text-xs font-bold text-slate-600">
+            플랫폼: <strong class="${isKyobo ? "text-emerald-700" : "text-blue-700"}">${escapeHtml(plat)}</strong> ·
             규격: <strong class="text-slate-900">${escapeHtml(layout.ratioLabel)}</strong> ·
-            메인 <strong class="text-blue-700">${mainCnt}/${spec.mainMax}자</strong>
-            ${isTwo ? ` · 서브 <strong class="text-indigo-700">${subCnt}/${spec.subMax}자</strong>` : ""}
+            메인 <strong class="${mainCnt > spec.mainMax || mainLns > maxMainLines ? "text-rose-600" : "text-blue-700"}">${mainCnt}/${spec.mainMax}자 (${mainLns}/${maxMainLines}줄)</strong>
+            ${isTwo ? ` · 서브 <strong class="${subCnt > spec.subMax || subLns > maxSubLines ? "text-rose-600" : "text-indigo-700"}">${subCnt}/${spec.subMax}자 (${subLns}/${maxSubLines}줄)</strong>` : ""}
           </div>
           ${paletteButtonsHtml}
         </div>
@@ -2122,7 +2147,7 @@
         if (rowId) {
           const plat = e.target.getAttribute("data-platform") || "";
           const banner = e.target.getAttribute("data-banner") || "";
-          updateFieldValidation(rowId, plat, banner);
+          updateFieldValidation(rowId, plat, banner, e.target);
         }
       });
 
