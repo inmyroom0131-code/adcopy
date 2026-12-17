@@ -577,9 +577,11 @@
     function normalizeBannerKey(str) {
       return String(str || "")
         .toLowerCase()
-        .replace(/\[[^\]]*\]/g, "")
+        .replace(/\[pc\]/g, "pc")
+        .replace(/\[모바일\]|\[mo\]/g, "mo")
+        .replace(/모바일/g, "mo")
         .replace(/\([^)]*\)/g, "")
-        .replace(/[\s\-_·/.,!?]/g, "");
+        .replace(/[\s\-_·/.,!?\[\]]/g, "");
     }
 
     function getBannerSpec(platform, bannerName) {
@@ -588,15 +590,25 @@
       const rawName = String(bannerName || "").trim();
       const targetKey = normalizeBannerKey(rawName);
 
+      // 1. 완전 일치 (대소문자 무시)
       let found = list.find((s) => s.bannerName.trim().toLowerCase() === rawName.toLowerCase());
       if (found) return found;
 
+      // 2. 정규화 키 완전 일치 (PC/MO 구분 유지)
       found = list.find((s) => normalizeBannerKey(s.bannerName) === targetKey);
       if (found) return found;
 
+      // 3. 부분 일치 (PC/MO가 서로 다른 배너는 제외)
+      const isTargetMo = targetKey.includes("mo");
+      const isTargetPc = targetKey.includes("pc");
       found = list.find((s) => {
         const k = normalizeBannerKey(s.bannerName);
-        return k && targetKey && (k.includes(targetKey) || targetKey.includes(k));
+        if (!k || !targetKey) return false;
+        const isSpecMo = k.includes("mo");
+        const isSpecPc = k.includes("pc");
+        if (isTargetMo && isSpecPc && !isSpecMo) return false;
+        if (isTargetPc && isSpecMo && !isSpecPc) return false;
+        return k.includes(targetKey) || targetKey.includes(k);
       });
       if (found) return found;
 
